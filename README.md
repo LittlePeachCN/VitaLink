@@ -8,6 +8,10 @@ VitaLink 基于 [VitaStream](https://github.com/devnoname120/vitastream) 开发�
 
 VitaLink is built on [VitaStream](https://github.com/devnoname120/vitastream). Play games running on your Vita through your PC monitor and speakers. Use an Xbox controller, keyboard or mouse, and switch the Vita display off during play. The Windows interface is in Simplified Chinese.
 
+## v0.8.1 · 采集规格 / Capture format
+
+连接前选择采集规格，客户端会记住分辨率和帧率。Select the capture format before connecting. VitaLink saves both resolution and frame rate for the next launch.
+
 ## v0.8.0 · 清晰缩放 / Clarity
 
 在画质菜单选「清晰缩放 · 文字与线稿」，按 C 对比标准画面，强度可选 25% 到 100%。Anime4K 会复用完全相同的连续帧。沿用 v0.5.0 掌机插件。
@@ -67,7 +71,7 @@ By default, the panel turns off during remote control. Change this under **掌�
 
 - Windows client — Visual Studio 2022 Desktop development with C++ and Windows SDK. Run `build.cmd` from the repository root. The HLSL conversion output is checked in. To regenerate it, run `node tools/convert.cjs`.
 - Vita plugin — set `VITASDK` to a Windows VitaSDK root with taiHEN headers and stub libraries. Run `plugin\build.cmd` from the root.
-- Output — `build\v0.8.0\`. Run `VitaLink.exe --self-test` in an empty writable directory to generate logs, PNGs and MP4 test clips. Simulated USB tests do not replace console testing.
+- Output — `build\v0.8.1\`. Run `VitaLink.exe --self-test` in an empty writable directory to generate logs, PNGs and MP4 test clips. Simulated USB tests do not replace console testing.
 
 ## 致谢 / Acknowledgements
 

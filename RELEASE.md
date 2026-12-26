@@ -1,3 +1,7 @@
+# VitaLink v0.8.1 · 本地测试版 / Local test build
+
+采集规格在选择时自动保存，下次启动恢复。沿用原有界面与插件。The selected capture resolution and frame rate now persist across launches. The UI and Vita plugin are unchanged.
+
 # VitaLink v0.8.0 · 本地测试版 / Local test build
 
 新增清晰缩放、四档强度及 C 键左右对比。减少 Anime4K 静帧重复计算和连续视频缓冲区复制开销。只需替换 VitaLink.exe，保留掌机插件。

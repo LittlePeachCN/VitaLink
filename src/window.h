@@ -199,6 +199,28 @@ ULONGLONG galWait = 0;
 int waitingDevice = 0;
 bool modalInput = false;
 bool dragging = false;
+// Keep the actual format stable even if the menu order changes.
+Str captureKey(Mode m)
+{
+    return to_wstring(m.w) + L"x" + to_wstring(m.h) + L"@" + to_wstring(m.fps);
+}
+int loadCaptureMode()
+{
+    wchar_t value[64]{};
+    GetPrivateProfileString(L"Video", L"CaptureMode", L"", value, DWORD(size(value)), prefs.c_str());
+    for (int i = 0; i < int(size(modes)); ++i)
+        if (captureKey(modes[i]) == value)
+            return i;
+    return 0;
+}
+bool selectCaptureMode(int index)
+{
+    if (active || index < 0 || index >= int(size(modes)))
+        return false;
+    mode = index;
+    return !prefs.empty() &&
+           WritePrivateProfileString(L"Video", L"CaptureMode", captureKey(modes[mode]).c_str(), prefs.c_str());
+}
 void readVolume();
 void loadVolume()
 {
@@ -214,6 +236,7 @@ void loadVolume()
 }
 void readVolume()
 {
+    mode = loadCaptureMode();
     enhancement = clamp(int(GetPrivateProfileInt(L"Video", L"Enhancement", 0, prefs.c_str())), 0, qualityCount - 1);
     clarityStrength = clamp(int(GetPrivateProfileInt(L"Video", L"ClarityStrength", 75, prefs.c_str())), 25, 100);
     animeStrength = clamp(int(GetPrivateProfileInt(L"Video", L"AnimeStrength", 75, prefs.c_str())), 0, 100);
@@ -384,7 +407,7 @@ void paint(HDC dc)
     rect(dc, box(20, 18, 34, 34), accent, 12);
     label(dc, box(20, 17, 34, 34), L"V", bg, title, DT_CENTER);
     label(dc, box(65, 12, 120, 44), L"VitaLink", bright, title);
-    label(dc, box(173, 17, 90, 35), L"v0.8.0", dim, normal);
+    label(dc, box(173, 17, 90, 35), L"v0.8.1", dim, normal);
     for (int i : {7, 8})
     {
         auto r = button(i);
@@ -844,8 +867,14 @@ void click(int i)
     DestroyMenu(menu);
     if (choice)
     {
-        idx = choice - 2;
-        message = vid < 0 ? L"请先选择视频设备" : L"设备就绪，点击连接";
+        if (i == 1)
+            message = selectCaptureMode(choice - 2) ? L"采集规格已保存，下次启动自动恢复"
+                                                    : L"配置写入失败，采集规格仅本次生效";
+        else
+        {
+            idx = choice - 2;
+            message = vid < 0 ? L"请先选择视频设备" : L"设备就绪，点击连接";
+        }
         invalidate();
     }
 }
@@ -1474,6 +1503,22 @@ void selfTest()
     if (!GetTempPath(MAX_PATH, temp) || !GetTempFileName(temp, L"vlt", 0, file))
         throw E_FAIL;
     prefs = file;
+    if (loadCaptureMode() != 0)
+        throw E_FAIL;
+    for (int i = 0; i < int(size(modes)); ++i)
+    {
+        if (!selectCaptureMode(i))
+            throw E_FAIL;
+        mode = -1;
+        readVolume();
+        if (mode != i)
+            throw E_FAIL;
+    }
+    if (!WritePrivateProfileString(L"Video", L"CaptureMode", L"invalid", prefs.c_str()) || loadCaptureMode() != 0)
+        throw E_FAIL;
+    if (!selectCaptureMode(2))
+        throw E_FAIL;
+    log << "Capture persistence: all 6 formats, missing and invalid fallback OK" << endl;
     stream.synced = true;
     stream.offset = -70;
     enhancement = clarityMode;
@@ -1487,7 +1532,8 @@ void selfTest()
     enhancement = 0;
     stream.mute = false;
     readVolume();
-    bool saved = stream.volume == 47 && stream.mute;
+    bool saved = stream.volume == 47 && stream.mute && mode == 2;
+    mode = 0;
     prefs.clear();
     DeleteFile(file);
     if (!stream.synced || stream.offset != -70 || stream.hold() != 70)
@@ -1714,7 +1760,7 @@ int WINAPI wWinMain(HINSTANCE h, HINSTANCE, LPWSTR args, int show)
         RECT area{};
         SystemParametersInfo(SPI_GETWORKAREA, 0, &area, 0);
         int w = min(px(1200), int(area.right - area.left)), hh = min(px(740), int(area.bottom - area.top));
-        win = CreateWindow(wc.lpszClassName, L"VitaLink 0.8.0   ·   PS Vita USB",
+        win = CreateWindow(wc.lpszClassName, L"VitaLink 0.8.1   ·   PS Vita USB",
                            WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, area.left + (area.right - area.left - w) / 2,
                            area.top + (area.bottom - area.top - hh) / 2, w, hh, nullptr, nullptr, h, nullptr);
         if (!win)
