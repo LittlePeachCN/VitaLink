@@ -96,7 +96,9 @@ Bytes unpack(IMFSample *s, Mode m, int pitch)
     if (len == frame.size())
         pitch = m.w;
     bool valid = pitch >= m.w && size_t(pitch) * m.h * 3 / 2 <= len;
-    if (valid)
+    if (valid && pitch == m.w)
+        memcpy(frame.data(), p, frame.size());
+    else if (valid)
         for (int y = 0; y < m.h * 3 / 2; y++)
             memcpy(frame.data() + y * m.w, p + y * pitch, m.w);
     b->Unlock();

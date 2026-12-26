@@ -68,7 +68,8 @@ struct AnimePipeline
     Target slots[11]; // RGB, 8 convolution outputs, restored RGB, 2x result
     using Shader = ComPtr<ID3D11PixelShader>;
     Shader normal[9], noise[9], restore[4];
-    ComPtr<ID3D11Buffer> blend;
+    int cachedPreset = -1;
+    unsigned runs = 0;
     bool ready = false;
     HRESULT failure = S_OK;
     static void loadPasses(ID3D11Device *d, const ModelPass *sources, Shader *shaders, int count)
@@ -101,10 +102,6 @@ struct AnimePipeline
                 check(d->CreateShaderResourceView(tex.Get(), nullptr, &slots[i].srv));
                 check(d->CreateRenderTargetView(tex.Get(), nullptr, &slots[i].rtv));
             }
-            D3D11_BUFFER_DESC bd{};
-            bd.ByteWidth = 16;
-            bd.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
-            check(d->CreateBuffer(&bd, nullptr, &blend));
             ready = true;
         }
         if (preset == 6)
@@ -150,8 +147,7 @@ struct AnimePipeline
             inputs[7] = base;
             pass(network[i].Get(), i == 8 ? 10 : i + 1, inputs);
         }
-        float params[4] = {animeStrength / 100.f, animeCompare ? 1.f : 0.f, 0, 0};
-        c->UpdateSubresource(blend.Get(), 0, nullptr, params, 0, 0);
-        c->PSSetConstantBuffers(0, 1, blend.GetAddressOf());
+        cachedPreset = preset;
+        ++runs;
     }
 };

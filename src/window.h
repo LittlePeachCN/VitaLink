@@ -214,7 +214,8 @@ void loadVolume()
 }
 void readVolume()
 {
-    enhancement = clamp(int(GetPrivateProfileInt(L"Video", L"Enhancement", 0, prefs.c_str())), 0, 8);
+    enhancement = clamp(int(GetPrivateProfileInt(L"Video", L"Enhancement", 0, prefs.c_str())), 0, qualityCount - 1);
+    clarityStrength = clamp(int(GetPrivateProfileInt(L"Video", L"ClarityStrength", 75, prefs.c_str())), 25, 100);
     animeStrength = clamp(int(GetPrivateProfileInt(L"Video", L"AnimeStrength", 75, prefs.c_str())), 0, 100);
     stream.volume = clamp(int(GetPrivateProfileInt(L"Playback", L"Volume", 35, prefs.c_str())), 0, 100);
     stream.synced = GetPrivateProfileInt(L"Playback", L"Sync", 0, prefs.c_str()) != 0;
@@ -225,6 +226,7 @@ void saveVolume()
 {
     if (prefs.empty())
         return;
+    WritePrivateProfileString(L"Video", L"ClarityStrength", to_wstring(clarityStrength).c_str(), prefs.c_str());
     WritePrivateProfileString(L"Video", L"AnimeStrength", to_wstring(animeStrength).c_str(), prefs.c_str());
     WritePrivateProfileString(L"Video", L"Enhancement", to_wstring(enhancement).c_str(), prefs.c_str());
     WritePrivateProfileString(L"Playback", L"Sync", stream.synced ? L"1" : L"0", prefs.c_str());
@@ -382,7 +384,7 @@ void paint(HDC dc)
     rect(dc, box(20, 18, 34, 34), accent, 12);
     label(dc, box(20, 17, 34, 34), L"V", bg, title, DT_CENTER);
     label(dc, box(65, 12, 120, 44), L"VitaLink", bright, title);
-    label(dc, box(173, 17, 90, 35), L"v0.7.0", dim, normal);
+    label(dc, box(173, 17, 90, 35), L"v0.8.0", dim, normal);
     for (int i : {7, 8})
     {
         auto r = button(i);
@@ -396,7 +398,8 @@ void paint(HDC dc)
     auto quality = button(9);
     rect(dc, quality, hover == 9 ? RGB(53, 65, 82) : field, 12);
     const wchar_t *names[] = {L"标准画质  ▾",    L"RTX VSR  ▾",     L"VSR 对比  ▾",    L"GPU 锐化  ▾", L"锐化对比  ▾",
-                              L"Anime4K 均衡 ▾", L"Anime4K 柔和 ▾", L"Anime4K 降噪 ▾", L"整数缩放 ▾"};
+                              L"Anime4K 均衡 ▾", L"Anime4K 柔和 ▾", L"Anime4K 降噪 ▾", L"整数缩放 ▾", L"清晰缩放 ▾"};
+    static_assert(size(names) == qualityCount);
     label(dc, quality, names[enhancement], enhancement ? accent : bright, normal, DT_CENTER);
     label(dc, box(width - 168, 16, 148, 36),
           demo                           ? L"测试模式"
@@ -702,7 +705,8 @@ void click(int i)
                                     L"左标准 / 右 RTX 视频处理", L"GPU 锐化",
                                     L"左标准 / 右 GPU 锐化",     L"Anime4K · 均衡 2×",
                                     L"Anime4K · 柔和修复 + 2×",  L"Anime4K · 降噪 2×",
-                                    L"像素画 · 整数缩放"};
+                                    L"像素画 · 整数缩放", L"清晰缩放 · 文字与线稿"};
+        static_assert(size(entries) == qualityCount);
         for (int j = 0; j < (int)size(entries); ++j)
             AppendMenu(menu, MF_STRING | (enhancement == j ? MF_CHECKED : 0), j + 1, entries[j]);
         AppendMenu(menu, MF_SEPARATOR, 0, nullptr);
@@ -715,6 +719,13 @@ void click(int i)
             AppendMenu(strength, MF_STRING | (animeStrength == amount ? MF_CHECKED : 0), 100 + amount,
                        (to_wstring(amount) + L"%").c_str());
         AppendMenu(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(strength), L"Anime4K 混合强度");
+        AppendMenu(menu, MF_SEPARATOR, 0, nullptr);
+        AppendMenu(menu, MF_STRING | (clarityCompare ? MF_CHECKED : 0), 22, L"清晰缩放左右对比     C");
+        HMENU clarity = CreatePopupMenu();
+        for (int amount : {25, 50, 75, 100})
+            AppendMenu(clarity, MF_STRING | (clarityStrength == amount ? MF_CHECKED : 0), 200 + amount,
+                       (to_wstring(amount) + L"%").c_str());
+        AppendMenu(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(clarity), L"清晰缩放强度");
         if (renderer)
         {
             AppendMenu(menu, MF_STRING | MF_GRAYED, 0, renderer->adapterName.c_str());
@@ -725,7 +736,15 @@ void click(int i)
         ClientToScreen(win, &p);
         int choice = TrackPopupMenu(menu, TPM_RETURNCMD, p.x, p.y, 0, win, nullptr);
         DestroyMenu(menu);
-        if (choice == 21)
+        if (choice == 22 || choice >= 225)
+        {
+            if (choice == 22)
+                clarityCompare = !clarityCompare;
+            else
+                clarityStrength = choice - 200;
+            changeQuality(clarityMode);
+        }
+        else if (choice == 21)
         {
             animeCompare = !animeCompare;
             changeQuality(enhancement < 5 || enhancement > 7 ? 5 : enhancement);
@@ -1008,9 +1027,10 @@ void tick()
         try
         {
             media::take(m, frame);
-            renderer->draw(screen, m, frame);
+            bool received = !frame.empty();
+            renderer->draw(screen, m, move(frame));
             redraw = false;
-            if (!frame.empty())
+            if (received)
             {
                 shown++;
                 dockui::lastFrame = now;
@@ -1225,6 +1245,12 @@ LRESULT CALLBACK proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         }
         if (wp == 'C' && !(lp & (1 << 30)))
         {
+            if (enhancement == clarityMode)
+            {
+                clarityCompare = !clarityCompare;
+                changeQuality(clarityMode);
+                return 0;
+            }
             animeCompare = !animeCompare;
             changeQuality(enhancement < 5 || enhancement > 7 ? 5 : enhancement);
             return 0;
@@ -1232,7 +1258,7 @@ LRESULT CALLBACK proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         if (wp == 'Q')
         {
             if (!(lp & (1 << 30)))
-                changeQuality((enhancement + 1) % 9);
+                changeQuality((enhancement + 1) % qualityCount);
             return 0;
         }
         if (wp == VK_F11 || (wp == VK_ESCAPE && fullscreen))
@@ -1450,12 +1476,14 @@ void selfTest()
     prefs = file;
     stream.synced = true;
     stream.offset = -70;
-    enhancement = 4;
+    enhancement = clarityMode;
+    clarityStrength = 50;
     setVolume(47);
     click(5);
     stream.synced = false;
     stream.offset = 0;
     stream.volume = 1;
+    clarityStrength = 75;
     enhancement = 0;
     stream.mute = false;
     readVolume();
@@ -1466,8 +1494,9 @@ void selfTest()
         throw E_FAIL;
     stream.offset = 0;
     stream.synced = false;
-    if (enhancement != 4)
+    if (enhancement != clarityMode || clarityStrength != 50)
         throw E_FAIL;
+    clarityStrength = 75;
     enhancement = 0;
     if (!saved)
         throw E_FAIL;
@@ -1546,10 +1575,10 @@ void selfTest()
             if (!fullscreen || !EqualRect(&child, &client))
                 throw E_FAIL;
             renderer->draw(screen, m, b);
-            for (int n = 1; n <= 9; ++n)
+            for (int n = 1; n <= qualityCount; ++n)
             {
                 SendMessage(win, WM_KEYDOWN, 'Q', 0);
-                if (enhancement != n % 9)
+                if (enhancement != n % qualityCount)
                     throw E_FAIL;
                 renderer->draw(screen, m, b);
                 if (n >= 5 && n <= 7)
@@ -1685,7 +1714,7 @@ int WINAPI wWinMain(HINSTANCE h, HINSTANCE, LPWSTR args, int show)
         RECT area{};
         SystemParametersInfo(SPI_GETWORKAREA, 0, &area, 0);
         int w = min(px(1200), int(area.right - area.left)), hh = min(px(740), int(area.bottom - area.top));
-        win = CreateWindow(wc.lpszClassName, L"VitaLink 0.7.0   ·   PS Vita USB",
+        win = CreateWindow(wc.lpszClassName, L"VitaLink 0.8.0   ·   PS Vita USB",
                            WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, area.left + (area.right - area.left - w) / 2,
                            area.top + (area.bottom - area.top - hh) / 2, w, hh, nullptr, nullptr, h, nullptr);
         if (!win)

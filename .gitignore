@@ -2,6 +2,7 @@ build/
 *.zip
 selftest.log
 anime-test.png
+clarity-test.png
 
 capture-test.png
 capture-test.mp4

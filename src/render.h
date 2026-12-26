@@ -1,6 +1,9 @@
 #include "vsr.h"
 #include "anime.h"
 int enhancement = 0;
+constexpr int clarityMode = 9, qualityCount = clarityMode + 1;
+int clarityStrength = 75;
+bool clarityCompare = false;
 struct Renderer
 {
     D3D11_VIEWPORT displayed{};
@@ -23,6 +26,10 @@ struct Renderer
     Str qualityStatus, adapterName;
     VideoUpscaler up;
     ComPtr<ID3D11PixelShader> enhanced, split, sharp, sharpSplit, animePS;
+    ComPtr<ID3D11PixelShader> clarityPS;
+    ComPtr<ID3D11Buffer> blend;
+    int blendAmount = -1;
+    bool blendSplit = false;
     AnimePipeline anime;
     GpuTimer timer;
     Bytes lastFrame;
@@ -102,6 +109,40 @@ struct Renderer
  return i.uv.x<0.5?a:b;}
  Texture2D processed:register(t2);
  cbuffer Settings:register(b0){float strength;float compareMode;float2 unused;};
+ // Catmull-Rom reconstruction on luma only. Limit overshoot to the
+ // central 2x2 footprint so text on flat backgrounds stays halo-free.
+ float4 weights(float t){
+    float t2=t*t, t3=t2*t;
+    return float4(-.5*t+t2-.5*t3, 1-2.5*t2+1.5*t3,
+                  .5*t+2*t2-1.5*t3, -.5*t2+.5*t3);
+ }
+ float4 clarity(V i):SV_TARGET{
+    float4 raw=pixel(i);
+    uint w,h; luma.GetDimensions(w,h);
+    float2 size=float2(w,h);
+    float2 pos=i.uv*size-.5, f=frac(pos);
+    float2 base=(floor(pos)+.5)/size;
+    float4 wx=weights(f.x), wy=weights(f.y);
+    float4 rows;
+    float lo=1, hi=0;
+    [unroll] for(int j=0;j<4;++j){
+        float4 row;
+        [unroll] for(int k=0;k<4;++k)
+            row[k]=luma.SampleLevel(linearSampler,base+float2(k-1,j-1)/size,0).r;
+        rows[j]=dot(row,wx);
+        if(j==1 || j==2){
+            lo=min(lo,min(row.y,row.z));
+            hi=max(hi,max(row.y,row.z));
+        }
+    }
+    float y=luma.SampleLevel(linearSampler,i.uv,0).r;
+    float delta=clamp(dot(rows,wy),lo,hi)-y;
+    if(compareMode>.5){
+        if(abs(i.uv.x-.5)<.0008)return float4(.37,.9,.76,1);
+        if(i.uv.x<.5)return raw;
+    }
+    return float4(raw.rgb+strength*delta,1);
+ }
  float4 animeFinal(V i):SV_TARGET{
  float4 raw=pixel(i);
  float3 mixed=lerp(raw.rgb,processed.Sample(linearSampler,i.uv).rgb,strength);
@@ -131,6 +172,12 @@ struct Renderer
         check(d->CreatePixelShader(sc->GetBufferPointer(), sc->GetBufferSize(), nullptr, &sharpSplit));
         auto a4 = compile("animeFinal", "ps_4_0");
         check(d->CreatePixelShader(a4->GetBufferPointer(), a4->GetBufferSize(), nullptr, &animePS));
+        auto clearText = compile("clarity", "ps_4_0");
+        check(d->CreatePixelShader(clearText->GetBufferPointer(), clearText->GetBufferSize(), nullptr, &clarityPS));
+        D3D11_BUFFER_DESC bd{};
+        bd.ByteWidth = 16;
+        bd.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
+        check(d->CreateBuffer(&bd, nullptr, &blend));
         D3D11_SAMPLER_DESC sd{};
         sd.Filter = D3D11_FILTER_MIN_MAG_MIP_LINEAR;
         sd.AddressU = sd.AddressV = sd.AddressW = D3D11_TEXTURE_ADDRESS_CLAMP;
@@ -152,7 +199,7 @@ struct Renderer
         check(d->CreateTexture2D(&td, nullptr, &uv));
         check(d->CreateShaderResourceView(uv.Get(), nullptr, &suv));
     }
-    void draw(HWND hwnd, Mode m, const Bytes &frame)
+    void draw(HWND hwnd, Mode m, Bytes frame)
     {
         RECT rc;
         GetClientRect(hwnd, &rc);
@@ -169,14 +216,17 @@ struct Renderer
             check(swap->GetBuffer(0, IID_PPV_ARGS(&back)));
             check(d->CreateRenderTargetView(back.Get(), nullptr, &target));
         }
-        if (!frame.empty())
+        bool cnn = enhancement >= 5 && enhancement <= 7;
+        // Only reuse deterministic CNN output. Keep VSR's temporal input sequence intact.
+        if (!frame.empty() && !(cnn && lastFrame == frame))
         {
-            if (enhancement == 1 || enhancement == 2)
-                lastFrame = frame;
-            else
-                lastFrame.clear();
             ctx->UpdateSubresource(y.Get(), 0, nullptr, frame.data(), m.w, 0);
             ctx->UpdateSubresource(uv.Get(), 0, nullptr, frame.data() + m.w * m.h, m.w, 0);
+            anime.cachedPreset = -1;
+            if (cnn || enhancement == 1 || enhancement == 2)
+                lastFrame = move(frame);
+            else
+                lastFrame.clear();
         }
         float scale = min(float(w) / m.w, float(h) / m.h);
         if (enhancement == 8 && scale >= 1)
@@ -190,7 +240,6 @@ struct Renderer
             failure = S_OK;
             lastMode = enhancement;
         }
-        bool cnn = enhancement >= 5 && enhancement <= 7;
         if (cnn)
         {
             try
@@ -274,28 +323,50 @@ struct Renderer
         }
         if (enhancement == 8)
             qualityStatus = scale >= 1 ? to_wstring(int(scale)) + L"× 整数缩放" : L"窗口较小 · 最近邻";
-        else if (enhancement >= 5)
+        else if (enhancement == clarityMode)
+            qualityStatus = Str(clarityCompare ? L"左原图 / 右清晰 " : L"清晰缩放 ") + to_wstring(clarityStrength) + L"%";
+        else if (enhancement >= 5 && enhancement <= 7)
         {
             if (cnn)
             {
                 ctx->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
                 ctx->VSSetShader(vs.Get(), nullptr, 0);
                 ctx->PSSetSamplers(0, 1, sampler.GetAddressOf());
-                anime.run(ctx.Get(), m, enhancement, ps.Get(), sy.Get(), suv.Get());
+                if (anime.cachedPreset != enhancement)
+                    anime.run(ctx.Get(), m, enhancement, ps.Get(), sy.Get(), suv.Get());
                 qualityStatus = Str(animeCompare ? L"左原图 / 右" : L"") + animeLabels[enhancement - 5] + L" " +
                                 to_wstring(animeStrength) + L"%";
             }
             else
                 qualityStatus = L"Anime4K 回退标准 " + errorCode(anime.failure);
         }
-        float black[4] = {0, 0, 0, 1};
-        ctx->ClearRenderTargetView(target.Get(), black);
+        if (cnn || enhancement == clarityMode)
+        {
+            int amount = cnn ? animeStrength : clarityStrength;
+            bool compare = cnn ? animeCompare : clarityCompare;
+            if (amount != blendAmount || compare != blendSplit)
+            {
+                float params[4] = {amount / 100.f, compare ? 1.f : 0.f, 0, 0};
+                ctx->UpdateSubresource(blend.Get(), 0, nullptr, params, 0, 0);
+                blendAmount = amount;
+                blendSplit = compare;
+            }
+            ctx->PSSetConstantBuffers(0, 1, blend.GetAddressOf());
+        }
+        if (vp.TopLeftX > 0 || vp.TopLeftY > 0)
+        {
+            float black[4] = {0, 0, 0, 1};
+            ctx->ClearRenderTargetView(target.Get(), black);
+        }
         ctx->OMSetRenderTargets(1, target.GetAddressOf(), nullptr);
         displayed = vp;
         ctx->RSSetViewports(1, &vp);
         ctx->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
         ctx->VSSetShader(vs.Get(), nullptr, 0);
-        ctx->PSSetShader(cnn                ? animePS.Get()
+        // At full mix the 2x texture is already the final image.
+        ctx->PSSetShader(cnn && animeStrength == 100 && !animeCompare ? enhanced.Get()
+                         : cnn ? animePS.Get()
+                         : enhancement == clarityMode ? clarityPS.Get()
                          : enhancement == 3 ? sharp.Get()
                          : enhancement == 4 ? sharpSplit.Get()
                          : active           ? (enhancement == 2 ? split.Get() : enhanced.Get())

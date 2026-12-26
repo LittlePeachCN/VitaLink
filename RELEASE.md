@@ -1,3 +1,11 @@
+# VitaLink v0.8.0 · 本地测试版 / Local test build
+
+新增清晰缩放、四档强度及 C 键左右对比。减少 Anime4K 静帧重复计算和连续视频缓冲区复制开销。只需替换 VitaLink.exe，保留掌机插件。
+
+Clarity scaling adds four strengths and split comparison with C. Identical Anime4K frames reuse the previous result. Contiguous video buffers use a single copy. Replace VitaLink.exe and keep the Vita plugins.
+
+基于 [VitaStream](https://github.com/devnoname120/vitastream) 开发，感谢 devnoname120 和所有贡献者。 / Built on VitaStream with thanks to devnoname120 and all contributors.
+
 # VitaLink v0.7.0 · 本地测试版 / Local test build
 
 新增 PNG 截图和 MP4 游戏录制。Ctrl+S 截图，Ctrl+R 开始或结束录像。沿用 v0.5.0 插件，只需替换 VitaLink.exe。首次使用请阅读 README。
