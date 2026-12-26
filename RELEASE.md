@@ -1,0 +1,31 @@
+## 中文
+
+**VitaLink v0.5.0 正式版**让你用一根 USB 数据线把 PS Vita 的画面和立体声传到 Windows 电脑，并用手柄、键盘或鼠标操作掌机。游戏仍在 PS Vita 上运行。
+
+**下载**下方的 `VitaLink-v0.5.0-win-x64-PSV.zip`，解压后运行 `VitaLink.exe`。GitHub 的 Source code 压缩包用于自行编译。
+
+- **画面和声音**　全屏、独立音量、音画同步、断线重连，以及可选的 Anime4K、整数缩放和 NVIDIA RTX 视频超分辨率。
+- **操作**　Ctrl+G 开关 Xbox 360 / One 手柄，F8 开关键盘，F9 改键，Ctrl+T 开关鼠标前屏单点触控。Home 或同时按下双摇杆模拟 PS 键。
+- **底座模式**　Ctrl+D 切换掌机屏幕，Ctrl+P 切换防休眠。默认在远程控制时熄屏，停止投屏后尝试恢复原亮度。
+
+**首次安装**需要支持 taiHEN 的 PS Vita 和 [VitaStream v2.5 标准 Webcam 版](https://github.com/devnoname120/vitastream/releases/tag/v2.5)。请先备份配置，再按[安装指南](https://github.com/LittlePeachCN/VitaLink/tree/v0.5.0#installation)操作。VitaStream 需单独下载。已使用 beta.2 的用户可以保留原输入插件，只更新电脑客户端。
+
+**致谢**　VitaLink 基于 [VitaStream](https://github.com/devnoname120/vitastream) 开发。感谢 **devnoname120 和所有 VitaStream 贡献者**提供 USB 音视频串流和串口支持。也感谢 xerpi 的 vita-udcd-uvc 和 bloc97 的 Anime4K。
+
+---
+
+## English
+
+**VitaLink v0.5.0** streams video and stereo audio from your PS Vita to a Windows x64 PC over one USB cable. Games run on the Vita. The desktop interface is in Simplified Chinese.
+
+**Download** `VitaLink-v0.5.0-win-x64-PSV.zip` under Assets, extract it and run `VitaLink.exe`. The Source code archives are for building from source.
+
+- **Video and audio** — Fullscreen, independent volume, A/V sync, automatic reconnection, Anime4K, integer scaling and optional NVIDIA RTX Video Super Resolution.
+- **Controls** — Ctrl+G toggles Xbox 360 / One input. F8 toggles the keyboard, F9 edits bindings and Ctrl+T enables single-point front touch. Press Home or click both sticks together for the PS button.
+- **Dock mode** — Ctrl+D toggles the Vita display and Ctrl+P toggles keep-awake. By default, the panel turns off during remote control. VitaLink attempts to restore the previous brightness when streaming ends.
+
+**First install** requires a taiHEN-enabled Vita and the [standard VitaStream v2.5 Webcam plugin](https://github.com/devnoname120/vitastream/releases/tag/v2.5), distributed separately. Back up your configuration and follow the [installation guide](https://github.com/LittlePeachCN/VitaLink/tree/v0.5.0#installation). Users upgrading from beta.2 can keep their existing input plugin.
+
+**Acknowledgements** — VitaLink is built on [VitaStream](https://github.com/devnoname120/vitastream). Thank you to **devnoname120 and all VitaStream contributors** for the USB audio, video and serial interfaces that make this project possible. Thanks also to xerpi for vita-udcd-uvc and bloc97 for Anime4K.
+
+[GPL-3.0](https://github.com/LittlePeachCN/VitaLink/blob/v0.5.0/LICENSE) · [Third-party notices](https://github.com/LittlePeachCN/VitaLink/blob/v0.5.0/NOTICE.md)

@@ -1,2 +1,66 @@
 # VitaLink
-基于 VitaStream 的 PS Vita USB 投屏与控制客户端 · Windows client for PS Vita USB video, audio, gamepad input and dock mode, built on VitaStream.
+
+**PS Vita USB 投屏与控制客户端 · USB streaming and remote control for PS Vita on Windows x64**
+
+[下载正式版 / Download v0.5.0](https://github.com/LittlePeachCN/VitaLink/releases/download/v0.5.0/VitaLink-v0.5.0-win-x64-PSV.zip) · [中文使用指南](GUIDE.zh-CN.md) · [Release notes](RELEASE.md) · [GPL-3.0](LICENSE)
+
+VitaLink 基于 [VitaStream](https://github.com/devnoname120/vitastream) 开发。游戏在掌机上运行，一根 USB 数据线将画面与立体声传至电脑。可用 Xbox 手柄、键盘或鼠标操作掌机，串流期间可以关闭本机屏幕并防止自动休眠。
+
+VitaLink is built on [VitaStream](https://github.com/devnoname120/vitastream). Play games running on your Vita through your PC monitor and speakers. Use an Xbox controller, keyboard or mouse, and switch the Vita display off during play. The Windows interface is in Simplified Chinese.
+
+## Installation
+
+**准备 / Requirements** — Windows x64 with Direct3D 11, a USB data cable, a taiHEN-enabled PS Vita and [VitaStream v2.5 Webcam](https://github.com/devnoname120/vitastream/releases/tag/v2.5). Use the standard Webcam build. The OBS-specific build is incompatible. VitaStream is distributed separately.
+
+1. 下载并解压 `VitaLink-v0.5.0-win-x64-PSV.zip`，另行下载标准版 `vitastream.skprx`。先备份生效中的 taiHEN 配置文件。  
+   Extract the release ZIP and download the standard VitaStream plugin separately. Back up the active taiHEN configuration before editing.
+2. 用 VitaShell 将两个插件复制到 `ur0:tai/`。在生效的 `config.txt` 中找到已有的 `*KERNEL`，按下方顺序放置两行。不要重复添加，不要覆盖其他配置。  
+   Copy both plugins to `ur0:tai/` using VitaShell. Under the existing `*KERNEL` section, add the following entries once, in this order. Keep all unrelated entries. Input and dock mode require VitaLinkInput.
+
+```text
+ur0:tai/vitastream.skprx
+ur0:tai/VitaLinkInput.skprx
+```
+
+3. 保持 `ur0:tai/vitastream.cfg` 中 `serial=on`、`screen=on`、`nosleep=on`。完全重启掌机，等待约 30 秒，退出 USB 存储模式。  
+   Keep these three settings enabled. Reboot the Vita, wait about 30 seconds and leave USB storage mode. Do not run another plugin on the same serial port. Connect only to trusted computers.
+4. 运行 `VitaLink.exe`，按 F5，选中 VitaStream 视频和音频设备，再点「连接 PSV」。  
+   Launch the client, press F5, select the VitaStream video and audio inputs and click **连接 PSV**. Try 960×544 at 30 FPS first, then 896×504 at 60 FPS if available.
+
+**升级 / Upgrade** — beta.2 用户可仅更新 PC 端。更早的用户请备份后覆盖输入插件并重启。Beta.2 users can keep their input plugin. For earlier versions, back up and replace the input plugin and reboot. To roll back, restore the previous plugin and configuration and reboot.
+
+## Controls
+
+| 操作 / Action | 快捷键 / Shortcut |
+| --- | --- |
+| Xbox 360 / Xbox One (XInput) | Ctrl+G |
+| 键盘开关 / Keyboard on or off | F8 |
+| 改键 / Keyboard bindings | F9 |
+| 键盘交换 ○ 与 × / Swap keyboard confirm and cancel | F3 |
+| 单点前触屏 / Single-point front touch (experimental) | Ctrl+T, left click or drag |
+| PS 键 / PS button | Home, or click both sticks together |
+| 熄屏与亮屏 / Toggle Vita display | Ctrl+D |
+| 防休眠 / Keep awake | Ctrl+P |
+| 全屏 / Fullscreen | F11 |
+| 静音 / Mute | M |
+| 切换画质 / Cycle filters | Q |
+
+键盘模式下，方向键控制十字键，Enter、空格或 Z 为 ○，退格或 X 为 ×，A/S 为 □/△，Page Up/Down 为 L/R，Tab/F1 为 SELECT/START。  
+In keyboard mode, arrows control the D-pad. Enter, Space or Z sends ○, Backspace or X sends ×, A/S sends □/△, Page Up/Down sends L/R, and Tab/F1 sends SELECT/START. Use Ctrl+Up/Down for volume and Ctrl+Left/Right for A/V offset while keyboard control is on.
+
+默认在远程控制时熄屏，可在「掌机管理」修改。视频中断后会尝试自动重连，恢复后请手动重新开启控制。  
+By default, the panel turns off during remote control. Change this under **掌机管理**. After a video disconnect, the client attempts to reconnect. Re-enable controls manually once video resumes. Touch support varies by game. RTX Video Super Resolution requires compatible NVIDIA hardware, drivers and an enabled RTX video setting. Anime4K and integer scaling are also available.
+
+## Build and test
+
+- Windows client — Visual Studio 2022 Desktop development with C++ and Windows SDK. Run `build.cmd` from the repository root. The HLSL conversion output is checked in. To regenerate it, run `node tools/convert.cjs`.
+- Vita plugin — set `VITASDK` to a Windows VitaSDK root with taiHEN headers and stub libraries. Run `plugin\build.cmd` from the root.
+- Output — `build\v0.5.0\`. Run `VitaLink.exe --self-test` in a writable directory to generate `selftest.log` and `anime-test.png`. Simulated USB tests do not replace console testing.
+
+## 致谢 / Acknowledgements
+
+特别感谢 **devnoname120 和所有 [VitaStream](https://github.com/devnoname120/vitastream) 贡献者**提供 USB 音视频串流和串口支持。感谢 xerpi 的 vita-udcd-uvc、bloc97 的 Anime4K，以及 VitaSDK 和 taiHEN 社区。
+
+Thank you to **devnoname120 and all VitaStream contributors** for the USB streaming and serial support that makes VitaLink possible. Thanks also to xerpi, bloc97 and the VitaSDK and taiHEN communities.
+
+VitaLink is an independent community project released under [GPL-3.0-only](LICENSE). See [third-party notices](NOTICE.md).

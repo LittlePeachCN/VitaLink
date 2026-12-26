@@ -1,0 +1,4 @@
+build/
+*.zip
+selftest.log
+anime-test.png
