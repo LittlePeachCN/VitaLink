@@ -1,4 +1,12 @@
-## 中文
+# VitaLink v0.7.0 · 本地测试版 / Local test build
+
+新增 PNG 截图和 MP4 游戏录制。Ctrl+S 截图，Ctrl+R 开始或结束录像。沿用 v0.5.0 插件，只需替换 VitaLink.exe。首次使用请阅读 README。
+
+Press Ctrl+S for a PNG or Ctrl+R to start or stop H.264 recording with stereo AAC from the selected audio input. Keep the v0.5.0 plugin and replace VitaLink.exe. See README for first-time setup.
+
+基于 [VitaStream](https://github.com/devnoname120/vitastream) 开发，感谢 devnoname120 和所有贡献者。 / Built on VitaStream with thanks to devnoname120 and all contributors.
+
+## v0.5.0 中文
 
 **VitaLink v0.5.0 正式版**让你用一根 USB 数据线把 PS Vita 的画面和立体声传到 Windows 电脑，并用手柄、键盘或鼠标操作掌机。游戏仍在 PS Vita 上运行。
 

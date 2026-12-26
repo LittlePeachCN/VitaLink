@@ -8,6 +8,12 @@ VitaLink 基于 [VitaStream](https://github.com/devnoname120/vitastream) 开发�
 
 VitaLink is built on [VitaStream](https://github.com/devnoname120/vitastream). Play games running on your Vita through your PC monitor and speakers. Use an Xbox controller, keyboard or mouse, and switch the Vita display off during play. The Windows interface is in Simplified Chinese.
 
+## v0.7.0 · 截图与录像 / Capture
+
+在「截图 / 录制」中使用 Ctrl+S 截图，Ctrl+R 开始或停止录像。文件保存在系统「视频」下的 VitaLink 文件夹。沿用 v0.5.0 插件。
+
+Press Ctrl+S for a PNG or Ctrl+R to start or stop MP4 recording. Open **截图 / 录制** to browse the VitaLink folder in Windows Videos. Files use the original resolution without UI or upscaling. Select VitaStream audio before recording. Playback mute and volume do not affect recordings. Demo and video-only modes omit audio. Keep the v0.5.0 plugin.
+
 ## Installation
 
 **准备 / Requirements** — Windows x64 with Direct3D 11, a USB data cable, a taiHEN-enabled PS Vita and [VitaStream v2.5 Webcam](https://github.com/devnoname120/vitastream/releases/tag/v2.5). Use the standard Webcam build. The OBS-specific build is incompatible. VitaStream is distributed separately.
@@ -55,7 +61,7 @@ By default, the panel turns off during remote control. Change this under **掌�
 
 - Windows client — Visual Studio 2022 Desktop development with C++ and Windows SDK. Run `build.cmd` from the repository root. The HLSL conversion output is checked in. To regenerate it, run `node tools/convert.cjs`.
 - Vita plugin — set `VITASDK` to a Windows VitaSDK root with taiHEN headers and stub libraries. Run `plugin\build.cmd` from the root.
-- Output — `build\v0.5.0\`. Run `VitaLink.exe --self-test` in a writable directory to generate `selftest.log` and `anime-test.png`. Simulated USB tests do not replace console testing.
+- Output — `build\v0.7.0\`. Run `VitaLink.exe --self-test` in an empty writable directory to generate logs, PNGs and MP4 test clips. Simulated USB tests do not replace console testing.
 
 ## 致谢 / Acknowledgements
 

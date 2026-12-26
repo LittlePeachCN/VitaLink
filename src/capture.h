@@ -228,6 +228,12 @@ void monitorAudio(stop_token stop, Str id)
         check(output->GetBufferSize(&capacity));
         check(input->Start());
         PlaybackGain gain;
+        auto record = [](BYTE *p, UINT32 frames, DWORD flags, UINT64 stamp) {
+            auto now = clockMs(), at = Millis(stamp / 10000);
+            if (!stamp || (flags & AUDCLNT_BUFFERFLAGS_TIMESTAMP_ERROR) || at > now || now-at > 150)
+                at = now - frames / 48;
+            media::recorder.push(true, at, flags & AUDCLNT_BUFFERFLAGS_SILENT ? nullptr : p, frames*4);
+        };
         AudioTiming timing;
         AudioDelay delay;
         bool running = false;
@@ -252,7 +258,9 @@ void monitorAudio(stop_token stop, Str id)
                 // Bound backlog after an input burst. Leave larger driver packets intact.
                 BYTE *stale;
                 DWORD packetFlags;
-                check(in->GetBuffer(&stale, &frames, &packetFlags, nullptr, nullptr));
+                UINT64 staleStamp = 0;
+                check(in->GetBuffer(&stale, &frames, &packetFlags, nullptr, &staleStamp));
+                record(stale, frames, packetFlags, staleStamp);
                 check(in->ReleaseBuffer(frames));
                 last = GetTickCount64();
                 continue;
@@ -268,6 +276,7 @@ void monitorAudio(stop_token stop, Str id)
             check(in->GetBuffer(&src, &frames, &flags, nullptr, &stamp));
             if (flags & AUDCLNT_BUFFERFLAGS_TIMESTAMP_ERROR)
                 stamp = 0;
+            record(src, frames, flags, stamp);
             stream.audioMs = timing.estimate(clockMs(), stamp, used);
             check(out->GetBuffer(frames, &dst));
             int volume = stream.volume.load(), ms = max(0, stream.offset.load());

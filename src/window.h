@@ -159,6 +159,8 @@ RECT button(int i)
     int x = width - 280;
     switch (i)
     {
+    case 13:
+        return box(width - 152, height - 47, 132, 36);
     case 12:
         return box(x, 80, 110, 32);
     case 11:
@@ -293,8 +295,10 @@ void refresh()
     errAudio.clear();
     invalidate();
 }
+#include "mediaui.h"
 void stopSession()
 {
+    media::end();
     dockui::end();
     reconnect::reset();
     if (active && !demo)
@@ -378,7 +382,7 @@ void paint(HDC dc)
     rect(dc, box(20, 18, 34, 34), accent, 12);
     label(dc, box(20, 17, 34, 34), L"V", bg, title, DT_CENTER);
     label(dc, box(65, 12, 120, 44), L"VitaLink", bright, title);
-    label(dc, box(173, 17, 90, 35), L"v0.5.0", dim, normal);
+    label(dc, box(173, 17, 90, 35), L"v0.7.0", dim, normal);
     for (int i : {7, 8})
     {
         auto r = button(i);
@@ -488,7 +492,7 @@ void paint(HDC dc)
     }
     label(
         dc, box(20, height - 51, width - 340, 44),
-        (visible && renderer && renderer->timer.ms >= 0
+        media::until ? media::note : (visible && renderer && renderer->timer.ms >= 0
              ? L"GPU " + to_wstring(renderer->timer.ms).substr(0, to_wstring(renderer->timer.ms).find(L".") + 3) +
                    L" ms"
              : message) +
@@ -505,7 +509,9 @@ void paint(HDC dc)
                 : stream.mute     ? L"已静音"
                 : stream.packets  ? L"48 kHz   /   立体声"
                                   : L"音频待机";
-    label(dc, box(width - 300, height - 51, 280, 44), sound, dim, normal, DT_RIGHT);
+    label(dc, box(width - 330, height - 51, 168, 44), sound, dim, normal, DT_RIGHT);
+    rect(dc, button(13), hover == 13 ? RGB(53, 65, 82) : field, 10);
+    label(dc, button(13), media::caption(), media::recorder.running ? RGB(255, 116, 116) : bright, normal, DT_CENTER);
 }
 void changeQuality(int modeIndex)
 {
@@ -587,6 +593,8 @@ void galSettings()
 }
 void click(int i)
 {
+    if (i == 13)
+        return media::menu();
     if (i == 12)
     {
         dockui::menu();
@@ -833,6 +841,7 @@ void stopAudio()
 }
 void losePicture(ULONGLONG now)
 {
+    media::end();
     dockui::end();
     auto &s = reconnect::session;
     ++reconnect::generation;
@@ -949,7 +958,10 @@ void tick()
     Str error, audioErr;
     bool fatal = false;
     if (demo && ((now - startTime) * m.fps / 1000 >= unsigned(stream.count.load())))
+    {
         frame = testPattern(m, stream.count++);
+        media::recorder.push(false, clockMs(), frame.data(), frame.size());
+    }
     else
     {
         lock_guard l(stream.guard);
@@ -995,6 +1007,7 @@ void tick()
     {
         try
         {
+            media::take(m, frame);
             renderer->draw(screen, m, frame);
             redraw = false;
             if (!frame.empty())
@@ -1041,7 +1054,7 @@ int hit(LPARAM l)
     POINT p{short(LOWORD(l)), short(HIWORD(l))};
     if (fullscreen)
         return -1;
-    for (int i = 0; i < 13; i++)
+    for (int i = 0; i < 14; i++)
     {
         auto r = button(i);
         if (PtInRect(&r, p))
@@ -1147,6 +1160,12 @@ LRESULT CALLBACK proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         }
         break;
     case WM_KEYDOWN:
+        if ((wp == 'S' || wp == 'R') && (GetKeyState(VK_CONTROL) & 0x8000))
+        {
+            if (!(lp & (1 << 30)))
+                media::action(wp == 'S' ? 1 : 2);
+            return 0;
+        }
         if ((wp == 'D' || wp == 'P') && (GetKeyState(VK_CONTROL) & 0x8000))
         {
             if (!(lp & (1 << 30)))
@@ -1254,6 +1273,7 @@ LRESULT CALLBACK proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         if (msg == WM_TIMER)
         {
             auto &link = inputlink::link;
+            media::poll();
             link.heartbeat();
             dockui::update();
             static int priorPanel = -1;
@@ -1332,6 +1352,7 @@ LRESULT CALLBACK proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
             reconnect::task.wait();
         saveVolume();
         stopSession();
+        media::poll(true);
         DestroyWindow(hwnd);
         return 0;
     case WM_DESTROY:
@@ -1344,9 +1365,11 @@ LRESULT CALLBACK proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 #include "linktests.h"
 #include "recoverytests.h"
 #include "docktests.h"
+#include "mediatests.h"
 void selfTest()
 {
     ofstream log("selftest.log");
+    mediaTests(log);
     linkTests(log);
     keyboardTests(log);
     padTests(log);
@@ -1466,7 +1489,7 @@ void selfTest()
             if (stream.volume != v)
                 throw E_FAIL;
         }
-        for (int i = 0; i < 13; i++)
+        for (int i = 0; i < 14; i++)
         {
             auto a = button(i), view = preview(), bar = slider();
             RECT intersection{};
@@ -1662,7 +1685,7 @@ int WINAPI wWinMain(HINSTANCE h, HINSTANCE, LPWSTR args, int show)
         RECT area{};
         SystemParametersInfo(SPI_GETWORKAREA, 0, &area, 0);
         int w = min(px(1200), int(area.right - area.left)), hh = min(px(740), int(area.bottom - area.top));
-        win = CreateWindow(wc.lpszClassName, L"VitaLink 0.5.0   ·   PS Vita USB",
+        win = CreateWindow(wc.lpszClassName, L"VitaLink 0.7.0   ·   PS Vita USB",
                            WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, area.left + (area.right - area.left - w) / 2,
                            area.top + (area.bottom - area.top - hh) / 2, w, hh, nullptr, nullptr, h, nullptr);
         if (!win)
@@ -1686,7 +1709,19 @@ int WINAPI wWinMain(HINSTANCE h, HINSTANCE, LPWSTR args, int show)
         if (testing)
         {
             selfTest();
-            DestroyWindow(win);
+            connectDevice(true);
+            tick();
+            if (!visible) throw E_FAIL;
+            media::recorder.begin(L"stop-test-close.mp4", modes[mode], false);
+            for (int i = 0; i < 15; ++i)
+            {
+                Sleep(35);
+                tick();
+            }
+            SendMessage(win, WM_CLOSE, 0, 0);
+            if (IsWindow(win) || media::recorder.job.valid() || !media::note.starts_with(L"录像已保存"))
+                throw E_FAIL;
+            ofstream("selftest.log", ios::app) << "Demo stream WM_CLOSE finalized OK" << endl;
         }
         else
         {

@@ -1,4 +1,15 @@
-# VitaLink v0.5.0 使用指南
+# VitaLink v0.7.0 使用指南
+
+## 截图与录像
+
+从 v0.5.0 升级只需替换 VitaLink.exe。右下角「截图 / 录制」可打开 Windows「视频」下的 VitaLink 文件夹。
+
+- Ctrl+S 保存下一帧为 PNG。Ctrl+R 开始或停止 MP4 录像。快捷键在窗口和全屏下均可用。
+- 画面采用原始采集分辨率，不含窗口、鼠标指针、RTX VSR 或 Anime4K 效果。
+- 录制前确认音频输入选中 VitaStream。MP4 使用 H.264 和 48 kHz 双声道 AAC，客户端静音、音量和播放延迟设置不影响录制。「仅画面」和测试模式生成无音轨视频。
+- 停止后等待保存提示。画面中断、主动断开或正常退出会结束本段录制。重连后需手动开始下一段。音频短暂丢失时用静音补齐。请预留磁盘空间，强制结束进程可能损坏当前录像。
+
+## 安装
 
 首次安装请先阅读 [README](README.md)。VitaLink 基于 [VitaStream](https://github.com/devnoname120/vitastream) 开发，感谢 devnoname120 和项目贡献者。beta.2 及正式版使用相同的输入协议，COM 菜单显示「0.5 兼容」。更旧版本请备份并替换 VitaLinkInput.skprx，完全重启 PSV。
 

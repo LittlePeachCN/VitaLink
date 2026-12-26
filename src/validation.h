@@ -1,28 +1,4 @@
 #pragma once
-#include <wincodec.h>
-#pragma comment(lib, "windowscodecs.lib")
-void saveComparison(Bytes &data, UINT imageWidth, UINT imageHeight)
-{
-    ComPtr<IWICImagingFactory> factory;
-    check(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&factory)));
-    ComPtr<IWICStream> out;
-    check(factory->CreateStream(&out));
-    check(out->InitializeFromFilename(L"anime-test.png", GENERIC_WRITE));
-    ComPtr<IWICBitmapEncoder> enc;
-    check(factory->CreateEncoder(GUID_ContainerFormatPng, nullptr, &enc));
-    check(enc->Initialize(out.Get(), WICBitmapEncoderNoCache));
-    ComPtr<IWICBitmapFrameEncode> page;
-    check(enc->CreateNewFrame(&page, nullptr));
-    check(page->Initialize(nullptr));
-    check(page->SetSize(imageWidth, imageHeight));
-    auto fmt = GUID_WICPixelFormat32bppBGRA;
-    check(page->SetPixelFormat(&fmt));
-    if (fmt != GUID_WICPixelFormat32bppBGRA)
-        throw E_FAIL;
-    check(page->WritePixels(imageHeight, imageWidth * 4, (UINT)data.size(), data.data()));
-    check(page->Commit());
-    check(enc->Commit());
-}
 void verifyAnime(ofstream &log, Mode m, const Bytes &input)
 {
     auto &r = *renderer;
@@ -57,7 +33,7 @@ void verifyAnime(ofstream &log, Mode m, const Bytes &input)
             throw E_FAIL;
         row++;
     }
-    saveComparison(sheet, 720, 640);
+    savePng(sheet, 720, 640, L"anime-test.png");
     SendMessage(win, WM_KEYDOWN, 'C', 0);
     Bytes splitFrame;
     r.snapshot = &splitFrame;

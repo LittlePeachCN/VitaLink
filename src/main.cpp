@@ -127,6 +127,7 @@ struct Mode
 constexpr Mode modes[] = {{960, 544, 30}, {960, 544, 60}, {896, 504, 60},
                           {864, 488, 60}, {480, 272, 60}, {1280, 720, 30}};
 #include "timing.h"
+#include "media.h"
 struct Stream
 {
     HWND notify = nullptr;
@@ -145,6 +146,7 @@ struct Stream
     atomic_int volume = 35;
     void frame(Bytes &b, Millis arrival)
     {
+        media::recorder.push(false, arrival, b.data(), b.size());
         lock_guard l(guard);
         bool wake = queue.frames.empty();
         queue.push(arrival, b, hold());

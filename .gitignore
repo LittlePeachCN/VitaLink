@@ -2,3 +2,8 @@ build/
 *.zip
 selftest.log
 anime-test.png
+
+capture-test.png
+capture-test.mp4
+silent-test.mp4
+stop-test-*.mp4
