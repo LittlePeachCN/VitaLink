@@ -862,7 +862,7 @@ LRESULT CALLBACK proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
                     }
                 }
             }
-            link.heartbeat();
+            link.heartbeat(pane == Pane::diagnostics || pane == Pane::controls, xbox::direct);
             dockui::update();
             static int priorPanel = -1;
             int flags = link.read().panel;
@@ -1452,7 +1452,7 @@ int WINAPI wWinMain(HINSTANCE h, HINSTANCE, LPWSTR args, int show)
         wc.hIcon = LoadIcon(h, MAKEINTRESOURCE(102));
         RegisterClass(&wc);
         int w = min(px(1200), int(area.right - area.left)), hh = min(px(740), int(area.bottom - area.top));
-        win = CreateWindow(wc.lpszClassName, L"VitaLink 0.9.2   ·   PS Vita USB", WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
+        win = CreateWindow(wc.lpszClassName, L"VitaLink 0.9.3   ·   PS Vita USB", WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
                            area.left + (area.right - area.left - w) / 2, area.top + (area.bottom - area.top - hh) / 2,
                            w, hh, nullptr, nullptr, h, nullptr);
         if (!win)

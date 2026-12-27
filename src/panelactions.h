@@ -3,6 +3,7 @@ void loadInterface()
 {
     if (prefs.empty())
         return;
+    xbox::direct = GetPrivateProfileInt(L"UI", L"DirectAxes", 0, prefs.c_str()) != 0;
     xbox::squareRange = GetPrivateProfileInt(L"UI", L"SquareRange", 1, prefs.c_str()) != 0;
     showRecord = GetPrivateProfileInt(L"UI", L"RecordBadge", 1, prefs.c_str()) != 0;
     animatePanels = GetPrivateProfileInt(L"UI", L"Motion", 1, prefs.c_str()) != 0;
@@ -203,6 +204,15 @@ void panelAction(int i)
     case 105:
         if (sourcePage > 0)
             --sourcePage;
+        break;
+    case 120:
+        if (!xbox::direct && !link.read().canSample)
+            media::tell(L"请先连接 v0.9.3 输入插件");
+        else
+        {
+            releaseDevices();
+            option(xbox::direct, L"DirectAxes");
+        }
         break;
     case 107:
         releaseDevices();

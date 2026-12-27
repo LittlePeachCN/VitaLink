@@ -15,6 +15,10 @@ struct Info
     bool dock = false;
     uint8_t panel = 0;
     Str psResult;
+    uint8_t axisFlags = 0;
+    bool canSample = false, sampleValid = false;
+    uint32_t commanded = VL_CENTER, sampled = VL_CENTER;
+    ULONGLONG sampleAt = 0;
     Str left, right, touch;
     void observe(unsigned flags, uint16_t shoulders, bool touched)
     {
@@ -138,7 +142,7 @@ class Client
     bool armed = false, pad = false, mouse = false;
     uint32_t axes = VL_CENTER;
     ContactQueue touch;
-    bool changed = false;
+    bool changed = false, inspectAxes = false, direct = false;
     bool busy() const
     {
         return keys.sent || !keys.queue.empty() || touch.sent || !touch.queue.empty() || axes != VL_CENTER || changed;
@@ -242,9 +246,14 @@ class Client
                                 op = VL_DOCK;
                                 flags = dock.take(GetTickCount64(), uiTick);
                             }
+                            else if (info.canSample && inspectAxes && !pending && !changed && keys.queue.empty() &&
+                                     touch.queue.empty() && GetTickCount64() - info.sampleAt >= 100)
+                                op = VL_SAMPLE;
                             else if (info.gal && busy())
                             {
-                                op = static_cast<uint8_t>(info.extended ? VL_EXT : VL_KEYS);
+                                op = static_cast<uint8_t>(info.canSample && direct && pad ? VL_DIRECT
+                                                          : info.extended                 ? VL_EXT
+                                                                                          : VL_KEYS);
                                 sticks = axes;
                                 point = touch.take(GetTickCount64());
                                 changed = false;
@@ -254,7 +263,7 @@ class Client
                                 op = static_cast<uint8_t>(info.patched ? VL_DOWN_DIAG : VL_DOWN);
                         }
                         ++seq;
-                        auto request = op == VL_EXT    ? vl_ext(session, seq, mask, sticks, point)
+                        auto request = vl_axes_op(op)  ? vl_axes_packet(op, session, seq, mask, sticks, point)
                                        : op == VL_KEYS ? vl_keys(session, seq, mask)
                                                        : vl_packet(op, session, seq, flags);
                         VLPacket response{};
@@ -268,6 +277,16 @@ class Client
                                                                                 : L"检查插件、加载顺序和 USB 连接";
                             publish(info);
                             break;
+                        }
+                        if (op == VL_PING)
+                            info.canSample = response.raw[12] == VL_SAMPLE_CAP;
+                        if (op == VL_SAMPLE)
+                        {
+                            info.sampleAt = GetTickCount64();
+                            info.axisFlags = response.raw[12];
+                            info.sampleValid = (info.axisFlags & VL_AXIS_VALID) != 0;
+                            info.commanded = vl_read(response.raw + 14);
+                            info.sampled = vl_read(response.raw + 18);
                         }
                         if (op == VL_HELLO)
                         {
@@ -287,20 +306,20 @@ class Client
                             if (flags & VL_PS)
                                 info.psResult = info.panel & VL_PS_ERROR ? L"PS 模拟失败" : L"PS 指令已回包";
                         }
-                        if (op == VL_EXT && info.fix && !(response.raw[12] & VL_API_ERROR))
+                        if (vl_axes_op(op) && info.fix && !(response.raw[12] & VL_API_ERROR))
                         {
                             info.observe(response.raw[12], uint16_t(mask | priorMask), point || priorTouch);
                             priorMask = mask;
                             priorTouch = point != 0;
                         }
-                        if ((op == VL_KEYS || op == VL_EXT) && (response.raw[12] & VL_API_ERROR))
+                        if ((op == VL_KEYS || vl_axes_op(op)) && (response.raw[12] & VL_API_ERROR))
                         {
                             clearKeys();
                             info.test = L"模拟输入失败，控制已关闭，请检查掌机日志";
                             info.shortResult = L"按键失败";
                             info.showUntil = GetTickCount64() + 5000;
                         }
-                        if (op == VL_HELLO || op == VL_PING || op == VL_KEYS || op == VL_EXT)
+                        if (op == VL_HELLO || op == VL_PING || op == VL_KEYS || vl_axes_op(op))
                             info.roundTrip = int(clockMs() - before);
                         info.online = true;
                         ++info.replies;
@@ -337,7 +356,7 @@ class Client
                         {
                             unique_lock l(guard);
                             auto now = GetTickCount64();
-                            ULONGLONG delay = busy() ? 12 : 100;
+                            ULONGLONG delay = op == VL_SAMPLE && busy() ? 0 : busy() ? 12 : 100;
                             if (info.dock && (dock.sent || dock.restoring))
                                 delay = min(delay, dock.next > now ? dock.next - now : 0ULL);
                             if (!keys.queue.empty())
@@ -383,9 +402,11 @@ class Client
         lock_guard l(guard);
         return status;
     }
-    void heartbeat()
+    void heartbeat(bool inspect = false, bool useDirect = false)
     {
         lock_guard l(guard);
+        inspectAxes = inspect;
+        direct = useDirect;
         uiTick = GetTickCount64();
     }
     bool keyboard()

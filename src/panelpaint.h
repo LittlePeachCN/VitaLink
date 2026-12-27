@@ -47,6 +47,15 @@ void details(int x)
     auto info = link.read();
     auto row = [&](int y, Str label, int c = soft) { text(box(x, y, 276, 27), label, c, 0, false); };
     auto state = [&]() { return !link.enabled() ? Str(L"连接输入通道") : info.brief + L"   ·   诊断  ›"; };
+    auto both = [](uint32_t axes) {
+        return L"左 " + to_wstring(axes & 255) + L"," + to_wstring((axes >> 8) & 255) + L"    右 " +
+               to_wstring((axes >> 16) & 255) + L"," + to_wstring(axes >> 24);
+    };
+    bool fresh = info.online && info.canSample && info.sampleAt && GetTickCount64() - info.sampleAt < 450;
+    Str readback = !info.canSample     ? L"掌机回读需新版输入插件"
+                   : !fresh            ? L"等待掌机采样…"
+                   : !info.sampleValid ? L"掌机暂无采样"
+                                       : L"PSV   " + both(info.sampled);
     switch (pane)
     {
     case Pane::controls: {
@@ -59,12 +68,14 @@ void details(int x)
                                    : Str(L"Xbox 360 / One"),
                   link.gamepad());
         padDiagram(x);
+        row(264, info.online ? readback : Str(L"双摇杆同时按下模拟 PS 键"));
         toggleRow(44, L"手柄互换 A / B", xbox::swapAB);
         toggleRow(45, L"GAL 键盘", link.keyboard());
         key(46, L"键盘映射");
         key(47, L"互换 ○ / ×", gal::keyboard.layout.swapOX);
         toggleRow(48, L"鼠标前触屏", link.pointer());
-        toggleRow(107, L"摇杆斜向满幅", xbox::squareRange);
+        toggleRow(107, L"斜向满幅", xbox::squareRange);
+        toggleRow(120, L"摇杆直写", xbox::direct);
         key(49, state());
         break;
     }
@@ -146,9 +157,17 @@ void details(int x)
         row(170, info.left + L"   " + info.right);
         row(200, info.touch);
         row(230, info.test);
-        row(260, info.psResult);
-        row(290, dockui::status(info));
-        row(320, renderer ? renderer->adapterName : L"未启动视频");
+        if (fresh && xbox::direct)
+            row(260, info.axisFlags & VL_AXIS_FAILED    ? L"直写不可用或写入失败"
+                     : info.axisFlags & VL_AXIS_WRITTEN ? L"已写入应用摇杆采样"
+                                                        : L"等待应用读取摇杆");
+        else
+            row(260, info.psResult);
+        if (!fresh)
+            row(290, dockui::status(info));
+        if (fresh)
+            row(290, L"收包   " + both(info.commanded));
+        row(320, info.online ? readback : renderer ? renderer->adapterName : L"未启动视频");
         key(91, link.enabled() ? L"断开输入通道" : L"连接输入通道");
         key(92, L"发送一次 ↓ 到掌机", false,
             info.online && !link.keyboard() && !link.pointer() && !link.gamepad() && !reconnect::session.waiting());
@@ -177,7 +196,7 @@ void details(int x)
     }
     case Pane::about:
         mark(float(x + 103), 154, 1.1f);
-        text(box(x, 220, 276, 42), L"VitaLink  0.9.2", white, 2);
+        text(box(x, 220, 276, 42), L"VitaLink  0.9.3", white, 2);
         row(286, L"基于 VitaStream 开发");
         row(319, L"感谢 devnoname120 及所有贡献者");
         row(352, L"Anime4K · bloc97     UVC · xerpi");

@@ -93,6 +93,25 @@ inline void linkTests(ofstream &log)
         if (vl_accept(&state, &diag, state.last + 1, push, &ack))
             throw E_FAIL;
     }
+    auto query = vl_packet(VL_SAMPLE, 10, state.seq + 1, 0);
+    if (!vl_accept(&state, &query, state.last + 1, nullptr, &ack))
+        throw E_FAIL;
+    for (int valid : {0, 1})
+    {
+        auto sample = vl_sample_reply(10, state.seq, uint8_t(valid), 0x808080ff, 0x80807dff);
+        VLParser reader{};
+        int replies = 0;
+        for (auto c : sample.raw)
+            replies += vl_feed(&reader, c, &reply);
+        if (replies != 1 || !vl_matches(&query, &reply) || reply.raw[12] != valid ||
+            vl_read(reply.raw + 14) != 0x808080ff || vl_read(reply.raw + 18) != 0x80807dff)
+            throw E_FAIL;
+        sample.raw[18] ^= 4;
+        for (auto c : sample.raw)
+            if (vl_feed(&reader, c, &reply))
+                throw E_FAIL;
+    }
+    log << "Stick readback: command vs sample, missing sample and CRC rejection OK" << endl;
     log << "Diagnostic replies and duplicate rejection OK" << endl;
     if (presses != 1)
         throw E_FAIL;
@@ -262,6 +281,19 @@ inline void padTests(ofstream &log)
         xbox::stick(-23170, 23170, 7849) != 0 || xbox::stick(23170, -23170, 7849) != 0xffff ||
         xbox::stick(5000, -5000, 7849) != 0x8080)
         throw E_FAIL;
+    for (int dead : {7849, 8689})
+    {
+        for (int noise = -1250; noise <= 1250; noise += 5)
+        {
+            SHORT n = SHORT(noise);
+            if (xbox::stick(32767, n, dead) != 0x80ff || xbox::stick(-32768, n, dead) != 0x8000 ||
+                xbox::stick(n, 32767, dead) != 0x0080 || xbox::stick(n, -32768, dead) != 0xff80)
+                throw E_FAIL;
+        }
+        if ((xbox::stick(32767, 6000, dead) >> 8) >= 120 || (xbox::stick(15000, 800, dead) >> 8) == 128)
+            throw E_FAIL;
+    }
+    log << "Cardinal full travel 255,125 -> 255,128, all four axes, fine steering OK" << endl;
     int affected = 0;
     for (int dead : {7849, 8689})
         for (int x = 22000; x < 32768; x += 37)
@@ -336,24 +368,25 @@ inline void padTests(ofstream &log)
     auto h = vl_packet(VL_HELLO, 2, 1, 0);
     if (!vl_accept(&device, &h, 1, nullptr, &ack))
         throw E_FAIL;
-    for (uint32_t t : {1921u, 1u + (1088u << 11), 0xffffffffu, corner, 0u})
-    {
-        VLPacket frame = vl_ext(2, device.seq + 1, 0x4320, 0xff8080ff, t);
-        auto corrupt = frame;
-        corrupt.raw[18] ^= 2;
-        for (auto c : corrupt.raw)
-            if (vl_feed(&parser, c, &received))
+    for (int operation : {VL_EXT, VL_DIRECT})
+        for (uint32_t t : {1921u, 1u + (1088u << 11), 0xffffffffu, corner, 0u})
+        {
+            VLPacket frame = vl_axes_packet(uint8_t(operation), 2, device.seq + 1, 0x4320, 0xff8080ff, t);
+            auto corrupt = frame;
+            corrupt.raw[18] ^= 2;
+            for (auto c : corrupt.raw)
+                if (vl_feed(&parser, c, &received))
+                    throw E_FAIL;
+            int n = 0;
+            for (auto c : frame.raw)
+                n += vl_feed(&parser, c, &received);
+            if (n != 1 || vl_mask(&received) != 0x4320 || vl_read(received.raw + 14) != 0xff8080ff ||
+                vl_read(received.raw + 18) != t)
                 throw E_FAIL;
-        int n = 0;
-        for (auto c : frame.raw)
-            n += vl_feed(&parser, c, &received);
-        if (n != 1 || vl_mask(&received) != 0x4320 || vl_read(received.raw + 14) != 0xff8080ff ||
-            vl_read(received.raw + 18) != t)
-            throw E_FAIL;
-        bool ok = vl_accept(&device, &received, 2, nullptr, &ack) != 0;
-        if (ok != (t == corner || !t) ||
-            (ok && (!vl_matches(&frame, &ack) || vl_accept(&device, &received, 2, nullptr, &ack))))
-            throw E_FAIL;
-    }
-    log << "24-byte pad/touch frames, CRC resync, bounds and replay rejection OK" << endl;
+            bool ok = vl_accept(&device, &received, 2, nullptr, &ack) != 0;
+            if (ok != (t == corner || !t) ||
+                (ok && (!vl_matches(&frame, &ack) || vl_accept(&device, &received, 2, nullptr, &ack))))
+                throw E_FAIL;
+        }
+    log << "24-byte pad/direct/touch frames, CRC resync, bounds and replay rejection OK" << endl;
 }

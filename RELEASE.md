@@ -1,3 +1,9 @@
+# VitaLink v0.9.3 · 摇杆回读与直写 / Analog diagnostics and direct input
+
+满推正方向时过滤轻微偏轴。新版输入插件支持查看掌机系统摇杆采样，并可在「控制」开启实验性「摇杆直写」。先备份旧插件，替换同名文件后完全重启。保留原配置。电脑端自检与模拟采样测试通过，尚未实机验证。
+
+Full cardinal pushes filter slight cross-axis drift. The new plugin adds system stick readback and optional direct input for application reads. Back up the old plugin, replace it in place and reboot. Keep your configuration. Host tests passed. Hardware validation is pending.
+
 # VitaLink v0.9.2 · 斜向奔跑与自定义快捷键 / Stick diagonals and custom shortcuts
 
 「摇杆斜向满幅」扩大外圈容差，修正旧版右下满推输出 255,224 的情况。齿轮 → 快捷键支持 24 项操作、组合键、冲突检查、清空及自动保存。悬停按钮查看当前绑定。仅替换 VitaLink.exe，保留掌机插件。已验证模拟输入和界面，实机奔跑效果待确认。

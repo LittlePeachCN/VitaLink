@@ -22,6 +22,12 @@ enum
     VL_TOUCH_COPY = 128,
     VL_EXT = 7,
     VL_DOCK = 8,
+    VL_SAMPLE = 9,
+    VL_SAMPLE_CAP = 0x54,
+    VL_DIRECT = 10,
+    VL_AXIS_VALID = 1,
+    VL_AXIS_WRITTEN = 2,
+    VL_AXIS_FAILED = 4,
     VL_BETA2 = 15,
     VL_AWAKE = 1,
     VL_DARK = 2,
@@ -81,9 +87,13 @@ static inline uint16_t vl_crc(const uint8_t *p)
 {
     return vl_crc_n(p, 14);
 }
+static inline int vl_axes_op(unsigned op)
+{
+    return op == VL_EXT || op == VL_DIRECT;
+}
 static inline unsigned vl_size(const VLPacket *v)
 {
-    return v->raw[3] == VL_EXT ? VL_LONG : VL_BYTES;
+    return (vl_axes_op(v->raw[3]) || v->raw[3] == (VL_SAMPLE | VL_ACK)) ? VL_LONG : VL_BYTES;
 }
 static inline VLPacket vl_packet(uint8_t op, uint32_t session, uint32_t seq, uint8_t status)
 {
@@ -106,12 +116,29 @@ static inline VLPacket vl_keys(uint32_t session, uint32_t seq, uint16_t buttons)
     return packet;
 }
 // point is zero for release, otherwise 1 + (y << 11 | x).
-static inline VLPacket vl_ext(uint32_t session, uint32_t seq, uint16_t mask, uint32_t axes, uint32_t point)
+static inline VLPacket vl_axes_packet(uint8_t op, uint32_t session, uint32_t seq, uint16_t mask, uint32_t axes,
+                                      uint32_t point)
 {
     VLPacket v = vl_keys(session, seq, mask);
-    v.raw[3] = VL_EXT;
+    v.raw[3] = op;
     vl_write(v.raw + 14, axes);
     vl_write(v.raw + 18, point);
+    uint16_t crc = vl_crc_n(v.raw, 22);
+    v.raw[22] = (uint8_t)crc;
+    v.raw[23] = (uint8_t)(crc >> 8);
+    return v;
+}
+static inline VLPacket vl_ext(uint32_t session, uint32_t seq, uint16_t mask, uint32_t axes, uint32_t point)
+{
+    return vl_axes_packet(VL_EXT, session, seq, mask, axes, point);
+}
+// Only a client that saw the PING capability asks for this extended reply.
+static inline VLPacket vl_sample_reply(uint32_t session, uint32_t seq, uint8_t flags, uint32_t commanded,
+                                       uint32_t sampled)
+{
+    VLPacket v = vl_packet(VL_SAMPLE | VL_ACK, session, seq, flags);
+    vl_write(v.raw + 14, commanded);
+    vl_write(v.raw + 18, sampled);
     uint16_t crc = vl_crc_n(v.raw, 22);
     v.raw[22] = (uint8_t)crc;
     v.raw[23] = (uint8_t)(crc >> 8);
@@ -141,7 +168,7 @@ static inline int vl_feed(VLParser *p, uint8_t byte, VLPacket *out)
             unsigned n = vl_size(&p->candidate);
             if (p->used < n)
                 return 0;
-            if ((b[3] == VL_KEYS || b[3] == VL_EXT || !b[13]) && vl_crc_n(b, n - 2) == (b[n - 2] | (b[n - 1] << 8)))
+            if ((b[3] == VL_KEYS || vl_axes_op(b[3]) || !b[13]) && vl_crc_n(b, n - 2) == (b[n - 2] | (b[n - 1] << 8)))
             {
                 *out = p->candidate;
                 p->used -= n;
@@ -167,12 +194,12 @@ static inline int vl_accept(VLState *s, const VLPacket *req, uint32_t now, VLPre
     uint8_t op = req->raw[3], status = 0;
     uint32_t session = vl_read(req->raw + 4), seq = vl_read(req->raw + 8);
     vl_expire(s, now);
-    if (!session || !seq || op < VL_HELLO || op > VL_DOCK ||
-        (op == VL_DOCK                     ? (vl_mask(req) > 7 || ((vl_mask(req) & 3) == VL_DARK))
-         : (op == VL_KEYS || op == VL_EXT) ? !vl_valid(vl_mask(req))
-                                           : vl_mask(req) != 0))
+    if (!session || !seq || op < VL_HELLO || op > VL_DIRECT ||
+        (op == VL_DOCK                       ? (vl_mask(req) > 7 || ((vl_mask(req) & 3) == VL_DARK))
+         : (op == VL_KEYS || vl_axes_op(op)) ? !vl_valid(vl_mask(req))
+                                             : vl_mask(req) != 0))
         return 0;
-    if (op == VL_EXT)
+    if (vl_axes_op(op))
     {
         uint32_t t = vl_read(req->raw + 18);
         if (t && (((t - 1) & 2047) >= 1920 || ((t - 1) >> 11) >= 1088))

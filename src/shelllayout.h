@@ -15,7 +15,7 @@ enum class Pane
     sources
 };
 Pane pane = Pane::none;
-constexpr int controlCount = 120;
+constexpr int controlCount = 121;
 ULONGLONG paneOpened = 0, barUntil = 0;
 bool barVisible = false, showRecord = true, animatePanels = true, showStats = true;
 HWND chrome[3]{};
@@ -172,15 +172,15 @@ RECT panelControl(int i, int x)
         if (i == 43)
             return row(109);
         if (i == 44)
-            return row(277);
+            return row(297, 32);
         if (i == 45)
-            return row(318);
+            return row(334, 32);
         if (i == 46 || i == 47)
-            return half(359, i == 47);
+            return half(371, i == 47);
         if (i == 48)
-            return row(400);
-        if (i == 107)
-            return row(441);
+            return row(409, 32);
+        if (i == 107 || i == 120)
+            return half(446, i == 120);
         if (i == 49)
             return row(489);
         break;

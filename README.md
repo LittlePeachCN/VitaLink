@@ -8,7 +8,11 @@ VitaLink 基于 [VitaStream](https://github.com/devnoname120/vitastream) 开发�
 
 VitaLink is built on [VitaStream](https://github.com/devnoname120/vitastream). Play games running on your Vita through your PC monitor and speakers. Use an Xbox controller, keyboard or mouse, and switch the Vita display off during play. The Windows interface is in Simplified Chinese.
 
-## v0.9.2 · 黑白界面 / Monochrome UI
+## v0.9.3 · 摇杆兼容性 / Analog stick compatibility
+
+使用本版 VitaLinkInput.skprx 可在「控制」查看 PSV 采样并手动开启实验性「摇杆直写」。备份旧插件，原路径替换并重启掌机。旧插件仍支持原有功能。详见中文使用指南。
+
+Back up and replace VitaLinkInput.skprx and reboot the Vita for system axis readback and optional direct stick input. Direct input is experimental and off by default. The old plugin retains the original controls.
 
 顶部控制与掌机面板提供手柄状态、键盘改键、触屏和屏幕管理。齿轮内可调界面、自定义快捷键及查看诊断。全屏时移动鼠标至底边即可呼出控制栏。
 
@@ -24,15 +28,15 @@ Choose the capture format under 设备 and scaling options under 画质. Esc clo
 
 ## v0.8.0 · 清晰缩放 / Clarity
 
-在画质菜单选「清晰缩放 · 文字与线稿」，按 C 对比标准画面，强度可选 25% 到 100%。Anime4K 会复用完全相同的连续帧。沿用 v0.5.0 掌机插件。
+在画质菜单选「清晰缩放 · 文字与线稿」，按 C 对比标准画面，强度可选 25% 到 100%。Anime4K 会复用完全相同的连续帧。兼容 v0.5.0 掌机插件。
 
-Select **清晰缩放** for contrast-limited Catmull-Rom luma scaling. Press C to compare with the standard view. Strength ranges from 25% to 100%. Anime4K now reuses its output for identical consecutive frames. Keep the v0.5.0 plugin.
+Select **清晰缩放** for contrast-limited Catmull-Rom luma scaling. Press C to compare with the standard view. Strength ranges from 25% to 100%. Anime4K now reuses its output for identical consecutive frames. These features also work with the v0.5.0 plugin.
 
 ## v0.7.0 · 截图与录像 / Capture
 
-在「设置 → 快捷键」点击改绑，按 Del 清空，悬停按钮查看实际绑定。默认使用 Ctrl+S 截图，Ctrl+R 开始或停止录像。文件保存在系统「视频」下的 VitaLink 文件夹。沿用 v0.5.0 插件。
+在「设置 → 快捷键」点击改绑，按 Del 清空，悬停按钮查看实际绑定。默认使用 Ctrl+S 截图，Ctrl+R 开始或停止录像。文件保存在系统「视频」下的 VitaLink 文件夹。兼容 v0.5.0 插件。
 
-Edit shortcuts under 设置 → 快捷键. Hover over controls to see their current bindings. By default, press Ctrl+S for a PNG or Ctrl+R to start or stop MP4 recording. Use the folder button to browse the VitaLink folder in Windows Videos. Files use the original resolution without UI or upscaling. Select VitaStream audio before recording. Playback mute and volume do not affect recordings. Demo and video-only modes omit audio. Keep the v0.5.0 plugin.
+Edit shortcuts under 设置 → 快捷键. Hover over controls to see their current bindings. By default, press Ctrl+S for a PNG or Ctrl+R to start or stop MP4 recording. Use the folder button to browse the VitaLink folder in Windows Videos. Files use the original resolution without UI or upscaling. Select VitaStream audio before recording. Playback mute and volume do not affect recordings. Demo and video-only modes omit audio. These features also work with the v0.5.0 plugin.
 
 ## Installation
 
@@ -81,7 +85,7 @@ By default, the panel turns off during remote control. Change this under **掌�
 
 - Windows client — Visual Studio 2022 Desktop development with C++ and Windows SDK. Run `build.cmd` from the repository root. The HLSL conversion output is checked in. To regenerate it, run `node tools/convert.cjs`.
 - Vita plugin — set `VITASDK` to a Windows VitaSDK root with taiHEN headers and stub libraries. Run `plugin\build.cmd` from the root.
-- Output — `build\v0.9.2\`. Run `VitaLink.exe --self-test` in an empty writable directory to generate logs, PNGs and MP4 test clips. Simulated USB tests do not replace console testing.
+- Output — `build\v0.9.3\`. Run `VitaLink.exe --self-test` in an empty writable directory to generate logs, PNGs and MP4 test clips. Simulated USB tests do not replace console testing.
 
 ## 致谢 / Acknowledgements
 

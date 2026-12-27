@@ -131,10 +131,13 @@ static int set_keys(uint16_t mask, uint32_t now)
     return rc;
 }
 #include "touch.h"
+#include "analog.h"
 #include "dock.h"
 static uint32_t sticks = VL_CENTER;
 static int apply_inputs(uint16_t mask, uint32_t axes, uint32_t point, uint32_t now)
 {
+    if (axes == VL_CENTER)
+        set_direct(VL_CENTER);
     int rc = set_keys(mask, now);
     if (axes != VL_CENTER || sticks != VL_CENTER)
     {
@@ -153,7 +156,7 @@ static int worker(SceSize n, void *arg)
     (void)n;
     (void)arg;
     ksceKernelDelayThread(20000000);
-    milestone("VitaLinkInput 0.5.0 started\n", SCE_O_TRUNC);
+    milestone("VitaLinkInput 0.9.3 started\n", SCE_O_TRUNC);
     while (!resolve())
         ksceKernelDelayThread(1000000);
     milestone("Serial exports resolved\n", SCE_O_APPEND);
@@ -220,15 +223,29 @@ static int worker(SceSize n, void *arg)
                         vl_accept(&link_state, &frame, now, press_down, &reply))
                     {
                         uint8_t op = frame.raw[3];
-                        if (op == VL_KEYS || op == VL_EXT)
+                        if (op == VL_KEYS || vl_axes_op(op))
                         {
-                            int rc = apply_inputs(vl_mask(&frame), op == VL_EXT ? vl_read(frame.raw + 14) : VL_CENTER,
-                                                  op == VL_EXT ? vl_read(frame.raw + 18) : 0, now);
+                            int rc = apply_inputs(vl_mask(&frame), vl_axes_op(op) ? vl_read(frame.raw + 14) : VL_CENTER,
+                                                  vl_axes_op(op) ? vl_read(frame.raw + 18) : 0, now);
+                            if (rc >= 0)
+                                set_direct(op == VL_DIRECT ? sticks : VL_CENTER);
                             if (rc < 0)
                                 apply_inputs(0, VL_CENTER, 0, now);
                             reply = vl_packet(op | VL_ACK, link_state.session, link_state.seq,
                                               rc < 0 ? VL_API_ERROR
-                                                     : (op == VL_EXT ? (readback | atomic_load(&touch_flags)) : 0));
+                                                     : (vl_axes_op(op) ? (readback | atomic_load(&touch_flags)) : 0));
+                        }
+                        else if (op == VL_PING)
+                            reply = vl_packet(VL_PING | VL_ACK, link_state.session, link_state.seq, VL_SAMPLE_CAP);
+                        else if (op == VL_SAMPLE)
+                        {
+                            SceCtrlData data = {0};
+                            int valid = ksceCtrlPeekBufferPositive(0, &data, 1) > 0;
+                            uint32_t sample = (uint32_t)data.lx | ((uint32_t)data.ly << 8) | ((uint32_t)data.rx << 16) |
+                                              ((uint32_t)data.ry << 24);
+                            reply = vl_sample_reply(link_state.session, link_state.seq,
+                                                    (valid ? VL_AXIS_VALID : 0) | atomic_load(&direct_flags), sticks,
+                                                    sample);
                         }
                         else if (op == VL_DOCK)
                         {
@@ -245,12 +262,12 @@ static int worker(SceSize n, void *arg)
                 }
                 if (have && connected())
                 {
-                    memcpy(outgoing, reply.raw, VL_BYTES);
+                    memcpy(outgoing, reply.raw, vl_size(&reply));
                     ksceKernelDcacheCleanRange(outgoing, sizeof(outgoing));
                     memset(&tx, 0, sizeof(tx));
                     tx.endpoint = in_ep;
                     tx.data = outgoing;
-                    tx.size = VL_BYTES;
+                    tx.size = vl_size(&reply);
                     tx.onComplete = sent;
                     atomic_store(&tx_busy, 1);
                     sent_at = now;

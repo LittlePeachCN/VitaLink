@@ -13,7 +13,7 @@ struct State
         return !ps && !buttons && axes == VL_CENTER;
     }
 };
-inline bool squareRange = true;
+inline bool squareRange = true, direct = false;
 inline uint16_t stick(SHORT x, SHORT y, int dead)
 {
     double length = hypot(double(x), double(y));
@@ -35,6 +35,10 @@ inline uint16_t stick(SHORT x, SHORT y, int dead)
         {
             double rim = clamp((radius - .75) / .16, 0., 1.);
             double ratio = abs(value) / radius;
+            // Remove minor cross-axis noise at full travel only. Fade back
+            // to normal steering from 4% to 12% of the dominant axis.
+            double steer = clamp((ratio - .04) / .08, 0., 1.);
+            value *= 1. - rim * (1. - steer * steer * (3. - 2. * steer));
             double weight = clamp((ratio - .45) / .21, 0., 1.);
             weight *= weight * (3. - 2. * weight);
             value += rim * (copysign(1., v) - value) * weight;
