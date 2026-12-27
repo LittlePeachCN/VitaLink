@@ -137,20 +137,4 @@ inline void action(int choice)
         tell(L"媒体操作失败 " + errorCode(hr));
     }
 }
-inline void menu()
-{
-    auto r = button(13);
-    POINT p{r.right, r.top};
-    ClientToScreen(win, &p);
-    auto popup = CreatePopupMenu();
-    AppendMenu(popup, visible ? MF_STRING : MF_GRAYED, 1, L"截图 PNG\tCtrl+S");
-    AppendMenu(popup, visible || recorder.running ? MF_STRING : MF_GRAYED, 2,
-               recorder.running ? L"停止录制\tCtrl+R" : L"录制 MP4\tCtrl+R");
-    AppendMenu(popup, MF_SEPARATOR, 0, nullptr);
-    AppendMenu(popup, MF_STRING, 3, L"打开保存目录");
-    int choice = TrackPopupMenu(popup, TPM_RETURNCMD | TPM_RIGHTALIGN | TPM_BOTTOMALIGN, p.x, p.y, 0, win, nullptr);
-    DestroyMenu(popup);
-    if (choice)
-        action(choice);
-}
 } // namespace media

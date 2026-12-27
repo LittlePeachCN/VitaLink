@@ -1,3 +1,11 @@
+# VitaLink v0.9.0-alpha.1 · 本地测试版 / Local test build
+
+采用 Vita Screen 单色标志和 Direct2D / DirectWrite 界面，新增设备与画质侧栏、底部快捷操作。保存六档采集规格。控制、掌机与延迟设置仍使用系统菜单。保留原插件，替换 VitaLink.exe。
+
+New Vita Screen icon, monochrome interface, collapsible device and quality panels, and a playback toolbar. Capture format persists. Controls, console management and latency options still use system menus. Replace VitaLink.exe and keep your plugins.
+
+基于 [VitaStream](https://github.com/devnoname120/vitastream) 开发，感谢 devnoname120 和所有贡献者。 / Built on VitaStream with thanks to devnoname120 and all contributors.
+
 # VitaLink v0.8.1 · 本地测试版 / Local test build
 
 采集规格在选择时自动保存，下次启动恢复。沿用原有界面与插件。The selected capture resolution and frame rate now persist across launches. The UI and Vita plugin are unchanged.

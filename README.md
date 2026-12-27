@@ -8,6 +8,12 @@ VitaLink 基于 [VitaStream](https://github.com/devnoname120/vitastream) 开发�
 
 VitaLink is built on [VitaStream](https://github.com/devnoname120/vitastream). Play games running on your Vita through your PC monitor and speakers. Use an Xbox controller, keyboard or mouse, and switch the Vita display off during play. The Windows interface is in Simplified Chinese.
 
+## v0.9.0-alpha.1 · 黑白界面 / Monochrome UI
+
+使用首页「采集规格」或「设备」设置分辨率和帧率。点「画质」调节增强效果。Esc 收起侧栏。升级时保留原有掌机插件和配置。
+
+Choose the capture format under 设备 and scaling options under 画质. Press Esc to collapse the panel. Existing Vita plugins and preferences are retained.
+
 ## v0.8.1 · 采集规格 / Capture format
 
 连接前选择采集规格，客户端会记住分辨率和帧率。Select the capture format before connecting. VitaLink saves both resolution and frame rate for the next launch.
@@ -28,9 +34,9 @@ Press Ctrl+S for a PNG or Ctrl+R to start or stop MP4 recording. Open **截图 /
 
 **准备 / Requirements** — Windows x64 with Direct3D 11, a USB data cable, a taiHEN-enabled PS Vita and [VitaStream v2.5 Webcam](https://github.com/devnoname120/vitastream/releases/tag/v2.5). Use the standard Webcam build. The OBS-specific build is incompatible. VitaStream is distributed separately.
 
-1. 下载并解压 `VitaLink-v0.5.0-win-x64-PSV.zip`，另行下载标准版 `vitastream.skprx`。先备份生效中的 taiHEN 配置文件。  
+1. 下载并解压客户端 ZIP，另行下载标准版 `vitastream.skprx`。先备份生效中的 taiHEN 配置文件。<br>
    Extract the release ZIP and download the standard VitaStream plugin separately. Back up the active taiHEN configuration before editing.
-2. 用 VitaShell 将两个插件复制到 `ur0:tai/`。在生效的 `config.txt` 中找到已有的 `*KERNEL`，按下方顺序放置两行。不要重复添加，不要覆盖其他配置。  
+2. 用 VitaShell 将两个插件复制到 `ur0:tai/`。在生效的 `config.txt` 中找到已有的 `*KERNEL`，按下方顺序放置两行。不要重复添加，不要覆盖其他配置。<br>
    Copy both plugins to `ur0:tai/` using VitaShell. Under the existing `*KERNEL` section, add the following entries once, in this order. Keep all unrelated entries. Input and dock mode require VitaLinkInput.
 
 ```text
@@ -38,10 +44,10 @@ ur0:tai/vitastream.skprx
 ur0:tai/VitaLinkInput.skprx
 ```
 
-3. 保持 `ur0:tai/vitastream.cfg` 中 `serial=on`、`screen=on`、`nosleep=on`。完全重启掌机，等待约 30 秒，退出 USB 存储模式。  
+3. 保持 `ur0:tai/vitastream.cfg` 中 `serial=on`、`screen=on`、`nosleep=on`。完全重启掌机，等待约 30 秒，退出 USB 存储模式。<br>
    Keep these three settings enabled. Reboot the Vita, wait about 30 seconds and leave USB storage mode. Do not run another plugin on the same serial port. Connect only to trusted computers.
-4. 运行 `VitaLink.exe`，按 F5，选中 VitaStream 视频和音频设备，再点「连接 PSV」。  
-   Launch the client, press F5, select the VitaStream video and audio inputs and click **连接 PSV**. Try 960×544 at 30 FPS first, then 896×504 at 60 FPS if available.
+4. 运行 `VitaLink.exe`，按 F5，选中 VitaStream 视频和音频设备，再点「连接设备」。<br>
+   Launch the client, press F5, select the VitaStream video and audio inputs and click **连接设备**. Try 960×544 at 30 FPS first, then 896×504 at 60 FPS if available.
 
 **升级 / Upgrade** — beta.2 用户可仅更新 PC 端。更早的用户请备份后覆盖输入插件并重启。Beta.2 users can keep their input plugin. For earlier versions, back up and replace the input plugin and reboot. To roll back, restore the previous plugin and configuration and reboot.
 
@@ -61,17 +67,17 @@ ur0:tai/VitaLinkInput.skprx
 | 静音 / Mute | M |
 | 切换画质 / Cycle filters | Q |
 
-键盘模式下，方向键控制十字键，Enter、空格或 Z 为 ○，退格或 X 为 ×，A/S 为 □/△，Page Up/Down 为 L/R，Tab/F1 为 SELECT/START。  
+键盘模式下，方向键控制十字键，Enter、空格或 Z 为 ○，退格或 X 为 ×，A/S 为 □/△，Page Up/Down 为 L/R，Tab/F1 为 SELECT/START。<br>
 In keyboard mode, arrows control the D-pad. Enter, Space or Z sends ○, Backspace or X sends ×, A/S sends □/△, Page Up/Down sends L/R, and Tab/F1 sends SELECT/START. Use Ctrl+Up/Down for volume and Ctrl+Left/Right for A/V offset while keyboard control is on.
 
-默认在远程控制时熄屏，可在「掌机管理」修改。视频中断后会尝试自动重连，恢复后请手动重新开启控制。  
-By default, the panel turns off during remote control. Change this under **掌机管理**. After a video disconnect, the client attempts to reconnect. Re-enable controls manually once video resumes. Touch support varies by game. RTX Video Super Resolution requires compatible NVIDIA hardware, drivers and an enabled RTX video setting. Anime4K and integer scaling are also available.
+默认在远程控制时熄屏，可在「掌机」修改。视频中断后会尝试自动重连，恢复后请手动重新开启控制。<br>
+By default, the panel turns off during remote control. Change this under **掌机**. After a video disconnect, the client attempts to reconnect. Re-enable controls manually once video resumes. Touch support varies by game. RTX Video Super Resolution requires compatible NVIDIA hardware, drivers and an enabled RTX video setting. Anime4K and integer scaling are also available.
 
 ## Build and test
 
 - Windows client — Visual Studio 2022 Desktop development with C++ and Windows SDK. Run `build.cmd` from the repository root. The HLSL conversion output is checked in. To regenerate it, run `node tools/convert.cjs`.
 - Vita plugin — set `VITASDK` to a Windows VitaSDK root with taiHEN headers and stub libraries. Run `plugin\build.cmd` from the root.
-- Output — `build\v0.8.1\`. Run `VitaLink.exe --self-test` in an empty writable directory to generate logs, PNGs and MP4 test clips. Simulated USB tests do not replace console testing.
+- Output — `build\v0.9.0-alpha.1\`. Run `VitaLink.exe --self-test` in an empty writable directory to generate logs, PNGs and MP4 test clips. Simulated USB tests do not replace console testing.
 
 ## 致谢 / Acknowledgements
 
