@@ -1,4 +1,4 @@
-# VitaLink v0.9.0 · 本地构建 / Local build
+# VitaLink v0.9.0 · 更新记录 / Release notes
 
 - 全部侧栏采用黑白界面。控制面板提供手柄按键预览、GAL 键盘改键、触屏开关。掌机面板集中管理 PS 键、亮屏、熄屏和防休眠。
 - 设置中心提供快捷键、诊断、录制指示和动画控制。记录手动选择的音视频设备与采集规格。
@@ -35,6 +35,26 @@ Clarity scaling adds four strengths and split comparison with C. Identical Anime
 Press Ctrl+S for a PNG or Ctrl+R to start or stop H.264 recording with stereo AAC from the selected audio input. Keep the v0.5.0 plugin and replace VitaLink.exe. See README for first-time setup.
 
 基于 [VitaStream](https://github.com/devnoname120/vitastream) 开发，感谢 devnoname120 和所有贡献者。 / Built on VitaStream with thanks to devnoname120 and all contributors.
+
+## 从 v0.5.0 到 v0.9.0 / Changes since v0.5.0
+
+- **v0.7.0** — PNG 原始帧截图、H.264 MP4 游戏录制和 48 kHz 双声道 AAC。独立于播放音量与画质，支持仅画面录制、断流保存及保存目录入口。
+- **v0.8.0** — 清晰缩放、四档强度和左右对比。Anime4K 复用完全相同的帧，优化 NV12 连续缓冲区复制。
+- **v0.8.1** — 自动保存六档采集规格，重启恢复分辨率与帧率。
+- **v0.9.0-alpha.1** — Vita Screen 标志与黑白界面、可折叠设备和画质面板、底部快捷操作。
+- **v0.9.0** — 完整控制、掌机、音频、设置、诊断及快捷键面板，Xbox 实时示意、GAL 改键、触屏、全屏自动隐藏控制栏、自选音视频输入及仅画面偏好持久化。
+
+### English
+
+- **v0.7.0** — Original-frame PNG screenshots and H.264 MP4 recording with 48 kHz stereo AAC, independent of playback volume and display enhancement. Video-only recording, finalization on disconnect, and an output-folder shortcut.
+- **v0.8.0** — Clarity scaling, four strength levels and split comparison. Reuse identical Anime4K frames and optimize contiguous NV12 buffer copies.
+- **v0.8.1** — Persist all six capture formats, including resolution and frame rate.
+- **v0.9.0-alpha.1** — Vita Screen icon, monochrome UI, collapsible device and quality panels and a playback toolbar.
+- **v0.9.0** — Complete control, Vita, audio, settings, diagnostics and shortcut panels. Live Xbox input diagram, GAL keyboard bindings, touch controls, auto-hiding fullscreen toolbar, and persistent manual video/audio and video-only preferences.
+
+**升级 / Upgrade** — v0.5.0 用户只需替换 Windows 客户端。原 VitaLinkInput.skprx 与 VitaStream 配置继续使用。Users on v0.5.0 only need to replace the Windows client. See [README](README.md) and [中文指南](GUIDE.zh-CN.md) for installation.
+
+**验证 / Verification** — 本地自检覆盖六档采集规格、12 种面板状态 × 3 种窗口 × 5 档 DPI、录像、输入模拟、重连和 VSR。v0.9.0 尚无 PSV 或 Xbox 真机测试记录。Local self-tests cover all six capture formats, layout across 12 panel states × 3 window sizes × 5 DPI scales, recording, simulated inputs, reconnection and VSR. Physical Vita and Xbox testing of v0.9.0 remains pending.
 
 ## v0.5.0 中文
 

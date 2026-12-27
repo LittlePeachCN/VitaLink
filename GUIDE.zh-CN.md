@@ -110,7 +110,7 @@ F8 开关键盘，F3 互换 ○ 和 ×。F9 打开设置，点击要修改的键
 - 降噪档使用 Upscale Denoise CNN x2 M。留意纹理和平涂渐变是否被过度平滑。
 - 混合强度可选 25%、50%、75%、100%。表示最终画面中 CNN 输出的比例。三档均先做两倍重建，再适配预览区，与 RTX VSR 分开使用。Anime4K 需要 D3D11 功能级别 11.0，不要求 NVIDIA 显卡。初始化失败时显示错误码并回退到标准。
 - 整数缩放按可容纳的最大整数倍居中，使用最近邻采样。窗口不足一倍时缩小适配。
-- Q 循环全部九个模式。窗口下方 GPU 毫秒数是异步时间戳测得的平滑值，仅覆盖主要 GPU 处理与绘制，不包含 USB 采集、显示器或完整输入延迟。硬件不支持查询时不显示。
+- Q 循环全部十个模式。窗口下方 GPU 毫秒数是异步时间戳测得的平滑值，仅覆盖主要 GPU 处理与绘制，不包含 USB 采集、显示器或完整输入延迟。硬件不支持查询时不显示。
 - 测试画面使用中文小字、细线和色条。随包 anime-test.png 由 GPU 自检输出，从上到下为标准、均衡、柔和修复、降噪，增强强度 75%。测试卡不能代表真实游戏画质。
 
 ## RTX VSR 和锐化
@@ -157,9 +157,9 @@ F8 开关键盘，F3 互换 ○ 和 ×。F9 打开设置，点击要修改的键
 
 ## 源码构建
 
-安装 VS 2022 C++ 桌面开发工具和 Windows SDK，在源码根目录运行 build.cmd。输出 build\v0.5.0\VitaLink.exe。使用 Win32、Media Foundation、Direct3D 11 和 WASAPI。无 Qt 或 OBS 依赖。
+安装 VS 2022 C++ 桌面开发工具和 Windows SDK，在源码根目录运行 build.cmd。输出 build\v0.9.0\VitaLink.exe。使用 Win32、Media Foundation、Direct3D 11 和 WASAPI。无 Qt 或 OBS 依赖。
 
-运行 build\v0.5.0\VitaLink.exe --self-test 会在工作目录写入 selftest.log 和 anime-test.png。覆盖硬件 VSR 开关对照、设备枚举、布局、模拟 NV12 样本、硬件或软件渲染和静音输出，不会打开真实输入。
+运行 build\v0.9.0\VitaLink.exe --self-test 会在工作目录写入 selftest.log 和 anime-test.png。覆盖硬件 VSR 开关对照、设备枚举、布局、模拟 NV12 样本、硬件或软件渲染和静音输出，不会打开真实输入。
 
 ## 模型来源与复现
 

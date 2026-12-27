@@ -2,7 +2,7 @@
 
 **PS Vita USB 投屏与控制客户端 · USB streaming and remote control for PS Vita on Windows x64**
 
-[下载正式版 / Download v0.5.0](https://github.com/LittlePeachCN/VitaLink/releases/download/v0.5.0/VitaLink-v0.5.0-win-x64-PSV.zip) · [中文使用指南](GUIDE.zh-CN.md) · [Release notes](RELEASE.md) · [GPL-3.0](LICENSE)
+[下载正式版 / Download v0.9.0](https://github.com/LittlePeachCN/VitaLink/releases/download/v0.9.0/VitaLink-v0.9.0-win-x64-PSV.zip) · [中文使用指南](GUIDE.zh-CN.md) · [Release notes](RELEASE.md) · [GPL-3.0](LICENSE)
 
 VitaLink 基于 [VitaStream](https://github.com/devnoname120/vitastream) 开发。游戏在掌机上运行，一根 USB 数据线将画面与立体声传至电脑。可用 Xbox 手柄、键盘或鼠标操作掌机，串流期间可以关闭本机屏幕并防止自动休眠。
 
@@ -53,7 +53,7 @@ ur0:tai/VitaLinkInput.skprx
 4. 运行 `VitaLink.exe`，按 F5，选中 VitaStream 视频和音频设备，再点「连接设备」。<br>
    Launch the client, press F5, select the VitaStream video and audio inputs and click **连接设备**. Try 960×544 at 30 FPS first, then 896×504 at 60 FPS if available.
 
-**升级 / Upgrade** — beta.2 用户可仅更新 PC 端。更早的用户请备份后覆盖输入插件并重启。Beta.2 users can keep their input plugin. For earlier versions, back up and replace the input plugin and reboot. To roll back, restore the previous plugin and configuration and reboot.
+**升级 / Upgrade** — v0.5.0 及 beta.2 用户可仅更新 PC 端。更早的用户请备份后覆盖输入插件并重启。Users on v0.5.0 or beta.2 can keep their input plugin. For earlier versions, back up and replace the input plugin and reboot. To roll back, restore the previous plugin and configuration and reboot.
 
 ## Controls
 
