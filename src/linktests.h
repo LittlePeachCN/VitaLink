@@ -262,8 +262,41 @@ inline void padTests(ofstream &log)
         xbox::stick(-23170, 23170, 7849) != 0 || xbox::stick(23170, -23170, 7849) != 0xffff ||
         xbox::stick(5000, -5000, 7849) != 0x8080)
         throw E_FAIL;
-    p.sThumbLX = p.sThumbRX = 23000;
-    p.sThumbLY = p.sThumbRY = -22700;
+    int affected = 0;
+    for (int dead : {7849, 8689})
+        for (int x = 22000; x < 32768; x += 37)
+            for (int y = 14500; y < 26000; y += 31)
+            {
+                double radius = min(1., (hypot(double(x), double(y)) - dead) / (32767. - dead));
+                double scale = radius * (1. + .06 * clamp((radius - .8) * 5., 0., 1.)) / max(x, y);
+                if (lround(127 * min(1., x * scale)) == 127 && lround(127 * min(1., y * scale)) == 96)
+                {
+                    if (xbox::stick(SHORT(x), SHORT(-y), dead) != 0xffff)
+                        throw E_FAIL;
+                    ++affected;
+                }
+            }
+    if (!affected)
+        throw E_FAIL;
+    log << "Legacy (255,224) samples remapped to full diagonal: " << affected << endl;
+    // At 26500,-19000 the previous outer-ring mapping delivered 255,224.
+    for (int dead : {7849, 8689})
+    {
+        if (xbox::stick(26500, -19000, dead) != 0xffff || xbox::stick(19000, -26500, dead) != 0xffff ||
+            xbox::stick(-26500, -19000, dead) != 0xff00 || xbox::stick(26500, 19000, dead) != 0x00ff ||
+            xbox::stick(-26500, 19000, dead) != 0 || xbox::stick(32767, 0, dead) != 0x80ff ||
+            (xbox::stick(15000, -11000, dead) & 255) >= 200 || (xbox::stick(31000, -8000, dead) >> 8) >= 180)
+            throw E_FAIL;
+        for (int x = 0; x < 32768; x += 127)
+        {
+            auto pair = xbox::stick(SHORT(x), SHORT(-x), dead);
+            if ((pair & 255) != (pair >> 8) || (pair & 255) < 128)
+                throw E_FAIL;
+        }
+    }
+    log << "Off-angle sprint regression 255,224 -> 255,255, walking and cardinal control OK" << endl;
+    p.sThumbLX = p.sThumbRX = 26500;
+    p.sThumbLY = p.sThumbRY = -19000;
     auto axes = xbox::map(p, false).axes;
     auto packet = vl_ext(1, 2, 0, axes, 0);
     if (axes != 0xffffffffu || vl_read(packet.raw + 14) != axes)

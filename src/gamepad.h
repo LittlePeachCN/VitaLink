@@ -25,11 +25,20 @@ inline uint16_t stick(SHORT x, SHORT y, int dead)
     if (squareRange)
     {
         double major = max(abs(double(x)), abs(double(y)));
-        // Allow a small angular and travel tolerance near the rim only.
-        scale = radius * (1. + .06 * clamp((radius - .8) * 5., 0., 1.)) / major;
+        scale = radius / major;
     }
-    auto axis = [scale](double v) {
-        double value = clamp(v * scale, -1., 1.);
+    // Blend only at the outer rim. Saturate both axes within ~12 degrees
+    // of a diagonal, with a continuous transition from cardinal directions.
+    auto axis = [=](double v) {
+        double value = v * scale;
+        if (squareRange && radius > .75)
+        {
+            double rim = clamp((radius - .75) / .16, 0., 1.);
+            double ratio = abs(value) / radius;
+            double weight = clamp((ratio - .45) / .21, 0., 1.);
+            weight *= weight * (3. - 2. * weight);
+            value += rim * (copysign(1., v) - value) * weight;
+        }
         return int(lround(128. + value * (value < 0 ? 128. : 127.)));
     };
     return uint16_t(axis(x) | (axis(-double(y)) << 8));

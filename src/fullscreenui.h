@@ -29,6 +29,8 @@ void resetChrome()
     barVisible = false;
     pane = Pane::none;
     gal::capture = -1;
+    hot::hide();
+    hot::capture=-1;
     hover = -1;
     arrangeChrome();
 }

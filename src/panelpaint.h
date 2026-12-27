@@ -56,14 +56,14 @@ void details(int x)
                   xbox::slot >= 0 && link.gamepad() && GetForegroundWindow() == win
                       ? L"Xbox   左 " + pairLabel(axes) + L"   右 " + pairLabel(axes >> 16)
                   : link.gamepad() ? Str(L"Xbox · 等待手柄")
-                                   : Str(L"Xbox 360 / One    Ctrl+G"),
+                                   : Str(L"Xbox 360 / One"),
                   link.gamepad());
         padDiagram(x);
         toggleRow(44, L"手柄互换 A / B", xbox::swapAB);
-        toggleRow(45, L"GAL 键盘    F8", link.keyboard());
-        key(46, L"键盘映射   F9");
+        toggleRow(45, L"GAL 键盘", link.keyboard());
+        key(46, L"键盘映射");
         key(47, L"互换 ○ / ×", gal::keyboard.layout.swapOX);
-        toggleRow(48, L"鼠标前触屏    Ctrl+T", link.pointer());
+        toggleRow(48, L"鼠标前触屏", link.pointer());
         toggleRow(107, L"摇杆斜向满幅", xbox::squareRange);
         key(49, state());
         break;
@@ -100,8 +100,8 @@ void details(int x)
         text(box(x, 187, 276, 32), dockui::status(info), soft);
         key(68, L"短按 PS", false, enabled);
         key(69, L"长按 PS · 1.8 秒", false, enabled);
-        key(70, dockui::wantDark() ? L"恢复亮屏   Ctrl+D" : L"立即熄屏   Ctrl+D", false, enabled);
-        toggleRow(71, L"投屏时防休眠    Ctrl+P", dockui::awake);
+        key(70, dockui::wantDark() ? L"恢复亮屏" : L"立即熄屏", false, enabled);
+        toggleRow(71, L"投屏时防休眠", dockui::awake);
         row(350, L"自动熄屏");
         key(72, L"仅手动", dockui::automatic == 0);
         key(73, L"远程控制时", dockui::automatic == 1);
@@ -156,23 +156,28 @@ void details(int x)
         key(94, L"返回设置");
         break;
     case Pane::shortcuts: {
-        int y = 111;
-        for (auto label :
-             {L"F5    刷新设备      F11    全屏", L"Esc    收起面板 / 退出全屏", L"Ctrl+S    截图      Ctrl+R    录制",
-              L"Q    切换画质      C    左右对比", L"V    检测 RTX VSR", L"↑ ↓    音量      M    静音",
-              L"← →    音画偏移      0    归零", L"键盘控制时方向键需配合 Ctrl", L"F8    GAL 键盘      F9    修改键位",
-              L"F3    互换 ○ / ×      Home    PS", L"Ctrl+G    手柄      Ctrl+T    触屏",
-              L"Ctrl+D    熄屏      Ctrl+P    防休眠"})
+        row(106, hot::capture < 0 ? L"点击改键 · 自动保存     " + to_wstring(hot::page + 1) + L" / 3"
+                                  : Str(L"按新组合键 · Esc 取消 · Del 清空"));
+        for (int i = 0; i < 8; i++)
         {
-            row(y, label, white);
-            y += 31;
+            int idx = hot::page * 8 + i;
+            auto r = button(109 + i);
+            bool capture = hot::capture == idx;
+            fill(r, capture ? 238 : hover == 109 + i ? 48 : 27, 7);
+            r.left += px(9);
+            text(r, hot::items[idx].label, capture ? black : white, 0, false);
+            r.left += px(104);
+            text(r, capture ? L"等待按键…" : hot::label(hot::codes[idx]), capture ? black : soft);
         }
+        key(117, L"上一页");
+        key(118, L"下一页");
+        key(119, L"全部默认");
         key(94, L"返回设置");
         break;
     }
     case Pane::about:
         mark(float(x + 103), 154, 1.1f);
-        text(box(x, 220, 276, 42), L"VitaLink  0.9.1", white, 2);
+        text(box(x, 220, 276, 42), L"VitaLink  0.9.2", white, 2);
         row(286, L"基于 VitaStream 开发");
         row(319, L"感谢 devnoname120 及所有贡献者");
         row(352, L"Anime4K · bloc97     UVC · xerpi");

@@ -15,7 +15,7 @@ enum class Pane
     sources
 };
 Pane pane = Pane::none;
-constexpr int controlCount = 109;
+constexpr int controlCount = 120;
 ULONGLONG paneOpened = 0, barUntil = 0;
 bool barVisible = false, showRecord = true, animatePanels = true, showStats = true;
 HWND chrome[3]{};
@@ -45,6 +45,8 @@ void showPane(Pane next)
 {
     if (next != pane)
     {
+        hot::hide();
+        hot::capture = -1;
         gal::capture = -1;
         paneOpened = GetTickCount64();
     }
@@ -217,6 +219,12 @@ RECT panelControl(int i, int x)
     case Pane::diagnostics:
         if (i >= 91 && i <= 93)
             return row(353 + 41 * (i - 91));
+        break;
+    case Pane::shortcuts:
+        if (i >= 109 && i <= 116)
+            return row(140 + (i - 109) * 37, 33);
+        if (i >= 117 && i <= 119)
+            return box(x + 94 * (i - 117), 443, 88, 34);
         break;
     case Pane::sources:
         if (i >= 95 && i < 105 && sourcePage * 10 + i - 95 <= int(sources().size()))

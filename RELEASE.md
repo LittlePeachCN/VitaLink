@@ -1,3 +1,9 @@
+# VitaLink v0.9.2 · 斜向奔跑与自定义快捷键 / Stick diagonals and custom shortcuts
+
+「摇杆斜向满幅」扩大外圈容差，修正旧版右下满推输出 255,224 的情况。齿轮 → 快捷键支持 24 项操作、组合键、冲突检查、清空及自动保存。悬停按钮查看当前绑定。仅替换 VitaLink.exe，保留掌机插件。已验证模拟输入和界面，实机奔跑效果待确认。
+
+Full-range mode now handles off-angle pushes near the outer rim. Customize 24 shortcuts under 设置 → 快捷键. Hover over controls to check bindings. Changes persist automatically. Replace only VitaLink.exe. Simulated inputs and UI tests passed. In-game sprinting still needs hardware verification.
+
 # VitaLink v0.9.1 · 输入与连接 / Input and connection
 
 - 左右摇杆默认开启斜向满幅，保留中心死区。「控制」面板显示换算后的两组轴值，可切回圆形输出。

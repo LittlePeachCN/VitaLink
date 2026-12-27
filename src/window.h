@@ -29,6 +29,7 @@ void releaseDevices()
 {
     xbox::release();
 }
+#include "shortcuts.h"
 #include "shelllayout.h"
 void toggleFullscreen()
 {
@@ -661,6 +662,7 @@ void tick()
         invalidate();
     }
 }
+#include "keydispatch.h"
 int pressedButton = -1;
 int hit(LPARAM l)
 {
@@ -702,6 +704,8 @@ LRESULT CALLBACK proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         ((MINMAXINFO *)lp)->ptMinTrackSize = {px(860), px(640)};
         return 0;
     case WM_SIZE: {
+        hot::hide();
+        hover = -1;
         if (wp == SIZE_MINIMIZED)
             return 0;
         width = int(LOWORD(lp) / dpiScale);
@@ -715,6 +719,8 @@ LRESULT CALLBACK proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         return 0;
     }
     case WM_LBUTTONDOWN:
+        hot::hide();
+        hover = -1;
         pressedButton = hit(lp);
         if (onSlider(lp))
         {
@@ -737,24 +743,22 @@ LRESULT CALLBACK proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
             dragVolume(lp);
             return 0;
         }
-        if (onSlider(lp))
-        {
-            SetCursor(LoadCursor(nullptr, IDC_HAND));
-            return 0;
-        }
-        int i = hit(lp);
+        int i = onSlider(lp) ? hot::volumeSlider : hit(lp);
         if (i != hover)
         {
             TRACKMOUSEEVENT track{sizeof(TRACKMOUSEEVENT), TME_LEAVE, hwnd, 0};
-            TrackMouseEvent(&track);
+            if (!fullscreen)
+                TrackMouseEvent(&track);
             hover = i;
+            hot::tooltip(i, i == hot::volumeSlider ? slider() : button(i));
             invalidate();
         }
-        if (i >= 0)
+        if (i >= 0 || i == hot::volumeSlider)
             SetCursor(LoadCursor(nullptr, IDC_HAND));
         return 0;
     }
     case WM_MOUSELEAVE:
+        hot::hide();
         hover = -1;
         invalidate();
         return 0;
@@ -777,6 +781,10 @@ LRESULT CALLBACK proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         if (msg == WM_KILLFOCUS)
         {
             gal::capture = -1;
+            hot::capture = -1;
+            hot::hide();
+            hot::psKey = 0;
+            inputlink::link.homeKey(false);
             pressedButton = -1;
             invalidate();
         }
@@ -791,8 +799,11 @@ LRESULT CALLBACK proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         break;
     case WM_KEYUP:
     case WM_SYSKEYUP:
-        if (wp == VK_HOME)
+        if (wp == hot::psKey)
+        {
+            hot::psKey = 0;
             inputlink::link.homeKey(false);
+        }
         if (inputlink::link.keyboard() && gal::keyboard.event(UINT(wp), false, false))
         {
             inputlink::link.buttons(gal::keyboard.state());
@@ -800,136 +811,19 @@ LRESULT CALLBACK proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         }
         break;
     case WM_SYSKEYDOWN:
-        if (wp == VK_F10 && !(lp & (1 << 29)))
-            return SendMessage(hwnd, WM_KEYDOWN, wp, lp);
-        releaseDevices();
-        if (wp == VK_RETURN && (lp & (1 << 29)))
-        {
-            if (!(lp & (1 << 30)))
-                toggleFullscreen();
+    case WM_KEYDOWN: {
+        bool repeat = (lp & (1 << 30)) != 0;
+        UINT mods = hot::modifiers() | ((lp & (1 << 29)) ? hot::alt : 0u);
+        if ((mods & hot::alt) && wp == VK_F4)
+            break;
+        if (editorKey(UINT(wp), repeat))
             return 0;
-        }
-        break;
-    case WM_KEYDOWN:
-        if (wp == VK_ESCAPE && (lp & (1 << 30)))
+        if (hot::dispatch(UINT(wp), mods, repeat))
             return 0;
-        if (editorKey(UINT(wp), (lp & (1 << 30)) != 0))
-            return 0;
-        if (wp == VK_ESCAPE && pane != Pane::none)
-        {
-            showPane(Pane::none);
-            return 0;
-        }
-        if ((wp == 'S' || wp == 'R') && (GetKeyState(VK_CONTROL) & 0x8000))
-        {
-            if (!(lp & (1 << 30)))
-                media::action(wp == 'S' ? 1 : 2);
-            return 0;
-        }
-        if ((wp == 'D' || wp == 'P') && (GetKeyState(VK_CONTROL) & 0x8000))
-        {
-            if (!(lp & (1 << 30)))
-                dockui::action(wp == 'D' ? 3 : 4);
-            return 0;
-        }
-        if (wp == VK_HOME && dockui::live() && (!inputlink::link.keyboard() || !gal::keyboard.layout.map(VK_HOME)))
-        {
-            if (!(lp & (1 << 30)))
-                inputlink::link.homeKey(true);
-            return 0;
-        }
-        if ((wp == 'G' || wp == 'T') && (GetKeyState(VK_CONTROL) & 0x8000))
-        {
-            if (!(lp & (1 << 30)))
-                galToggle(wp == 'G' ? 1 : 2);
-            return 0;
-        }
-        if (inputlink::link.keyboard())
-        {
-            if (wp == VK_CONTROL)
-            {
-                releaseDevices();
-                return 0;
-            }
-            bool ctrl = (GetKeyState(VK_CONTROL) & 0x8000) != 0;
-            if (!ctrl && gal::keyboard.event(UINT(wp), true, (lp & (1 << 30)) != 0))
-            {
-                inputlink::link.buttons(gal::keyboard.state());
-                return 0;
-            }
-            if (!ctrl && (wp == VK_RETURN || (wp >= VK_LEFT && wp <= VK_DOWN)))
-                return 0;
-        }
-        if (wp == VK_F8 || wp == VK_F9 || wp == VK_F3)
-        {
-            if (lp & (1 << 30))
-                return 0;
-            if (wp == VK_F8)
-                galToggle();
-            if (wp == VK_F9)
-                galSettings();
-            if (wp == VK_F3)
-                swapKeys();
-            return 0;
-        }
-        if (wp == 'V')
-        {
-            if (!(lp & (1 << 30)))
-                checkQuality();
-            return 0;
-        }
-        if (wp == 'C' && !(lp & (1 << 30)))
-        {
-            if (qualityGroup() == 2 || qualityGroup() == 4)
-            {
-                click(40);
-                return 0;
-            }
-            if (enhancement == clarityMode)
-            {
-                clarityCompare = !clarityCompare;
-                changeQuality(clarityMode);
-                return 0;
-            }
-            animeCompare = !animeCompare;
-            changeQuality(enhancement < 5 || enhancement > 7 ? 5 : enhancement);
-            return 0;
-        }
-        if (wp == 'Q')
-        {
-            if (!(lp & (1 << 30)))
-                changeQuality((enhancement + 1) % qualityCount);
-            return 0;
-        }
-        if (wp == VK_F11 || (wp == VK_ESCAPE && fullscreen))
-        {
-            if (!(lp & (1 << 30)))
-                toggleFullscreen();
-            return 0;
-        }
-        if (wp == VK_LEFT || wp == VK_RIGHT || wp == '0')
-        {
-            stream.offset = wp == '0' ? 0 : clamp(stream.offset.load() + (wp == VK_RIGHT ? 10 : -10), -150, 150);
-            saveVolume();
-            invalidate();
-            return 0;
-        }
-        if (wp == VK_UP || wp == VK_DOWN)
-        {
-            setVolume(stream.volume + (wp == VK_UP ? 5 : -5));
-            saveVolume();
-            return 0;
-        }
-        if (wp == 'M')
-        {
-            click(5);
-            return 0;
-        }
-        if (wp == VK_F5 && !active)
-            refresh();
-        if (wp == VK_RETURN && !(lp & (1 << 30)))
-            click(3);
+        if (msg == WM_SYSKEYDOWN)
+            break;
         return 0;
+    }
     case WM_APP + 1:
     case WM_TIMER:
         if (msg == WM_TIMER)
@@ -999,7 +893,8 @@ LRESULT CALLBACK proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
                 releaseDevices();
                 invalidate();
             }
-            if (xbox::poll(pane != Pane::keyboard && !modalInput && GetForegroundWindow() == win && GetFocus() == win))
+            if (xbox::poll(hot::capture < 0 && pane != Pane::keyboard && !modalInput && GetForegroundWindow() == win &&
+                           GetFocus() == win))
                 invalidate();
             static bool before = false;
             if (link.keyboard() != before)
@@ -1150,6 +1045,47 @@ void selfTest()
     if (!GetTempPath(MAX_PATH, temp) || !GetTempFileName(temp, L"vlt", 0, file))
         throw E_FAIL;
     prefs = file;
+    click(89);
+    click(109);
+    hot::dispatch('K', hot::ctrl | hot::shift, false);
+    hot::codes = hot::defaults();
+    hot::load(prefs);
+    if (hot::findKey(hot::ctrl | 'S') != -1 || hot::findKey(hot::ctrl | hot::shift | 'K') != hot::Shot ||
+        !hot::hint(-1).empty())
+        throw E_FAIL;
+    auto shotButton = button(15);
+    SendMessage(win, WM_MOUSEMOVE, 0, MAKELPARAM(shotButton.left + 2, shotButton.top + 2));
+    wchar_t tip[128]{};
+    if (!hot::popup || !GetWindowText(hot::popup, tip, 128) || hot::hint(15) != tip ||
+        Str(tip).find(L"Ctrl+Shift+") == Str::npos)
+        throw E_FAIL;
+    SendMessage(win, WM_MOUSELEAVE, 0, 0);
+    click(110);
+    hot::dispatch('K', hot::ctrl | hot::shift, false);
+    if (hot::capture != hot::Record || hot::codes[hot::Record] != (hot::ctrl | 'R'))
+        throw E_FAIL;
+    hot::dispatch(VK_ESCAPE, 0, false);
+    click(116);
+    hot::dispatch(VK_F7, hot::alt, false);
+    bool muted = stream.mute;
+    if (hot::dispatch('M', 0, false) || !hot::dispatch(VK_F7, hot::alt, false) || stream.mute == muted)
+        throw E_FAIL;
+    hot::dispatch(VK_F7, hot::alt, false);
+    click(116);
+    hot::dispatch(VK_DELETE, 0, false);
+    if (hot::codes[hot::Mute])
+        throw E_FAIL;
+    click(118);
+    click(118);
+    click(116);
+    if (hot::capture != hot::Awake)
+        throw E_FAIL;
+    click(119);
+    hot::load(prefs);
+    if (hot::codes != hot::defaults() || hot::capture != -1)
+        throw E_FAIL;
+    click(18);
+    log << "Shortcut editing, collision, dispatch, persistence, reset and hover text OK" << endl;
     vector<Device> simulated = {{L"VitaStream", L"usbA"}, {L"VitaStream", L"usbB"}};
     for (auto value : {L"usbB", L"off", L"missing"})
     {
@@ -1500,6 +1436,8 @@ int WINAPI wWinMain(HINSTANCE h, HINSTANCE, LPWSTR args, int show)
         };
         loadVolume();
         dockui::load();
+        if (!testing)
+            hot::load(prefs);
         loadInterface();
         if (!testing && !prefs.empty())
             xbox::swapAB = GetPrivateProfileInt(L"Xbox", L"SwapAB", 0, prefs.c_str()) != 0;
@@ -1514,7 +1452,7 @@ int WINAPI wWinMain(HINSTANCE h, HINSTANCE, LPWSTR args, int show)
         wc.hIcon = LoadIcon(h, MAKEINTRESOURCE(102));
         RegisterClass(&wc);
         int w = min(px(1200), int(area.right - area.left)), hh = min(px(740), int(area.bottom - area.top));
-        win = CreateWindow(wc.lpszClassName, L"VitaLink 0.9.1   ·   PS Vita USB", WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
+        win = CreateWindow(wc.lpszClassName, L"VitaLink 0.9.2   ·   PS Vita USB", WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
                            area.left + (area.right - area.left - w) / 2, area.top + (area.bottom - area.top - hh) / 2,
                            w, hh, nullptr, nullptr, h, nullptr);
         if (!win)

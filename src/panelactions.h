@@ -41,11 +41,11 @@ bool editorKey(UINT key, bool repeat)
         if (key == VK_ESCAPE || gal::draft.assign(gal::capture, key))
             gal::capture = -1;
         else
-            media::tell(key == VK_F8        ? L"F8 用于开关键盘控制"
+            media::tell(key == VK_F8        ? L"F8 保留给客户端"
                         : key == VK_CONTROL ? L"Ctrl 用于组合快捷键"
                                             : L"不支持此键，请换键或按 Esc 取消");
     }
-    else if (key == VK_ESCAPE || key == VK_F9)
+    else if (key == VK_ESCAPE || (key | hot::modifiers()) == hot::codes[hot::Bindings])
         showPane(Pane::controls);
     invalidate();
     return true;
@@ -164,7 +164,19 @@ void panelAction(int i)
     case 87:
         media::action(3);
         break;
+    case 117:
+    case 118:
+        hot::capture = -1;
+        hot::page = (hot::page + (i == 117 ? 2 : 1)) % 3;
+        break;
+    case 119:
+        hot::capture = -1;
+        hot::codes = hot::defaults();
+        if (!hot::save(prefs))
+            media::tell(L"未能保存快捷键");
+        break;
     case 89:
+        hot::page = 0;
         showPane(Pane::shortcuts);
         break;
     case 90:
@@ -201,6 +213,11 @@ void panelAction(int i)
             ++sourcePage;
         break;
     default:
+        if (i >= 109 && i <= 116)
+        {
+            releaseDevices();
+            hot::capture = hot::page * 8 + i - 109;
+        }
         if (i >= 50 && i <= 64)
         {
             releaseDevices();
