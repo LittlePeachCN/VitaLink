@@ -60,10 +60,12 @@ inline State map(const XINPUT_GAMEPAD &p, bool swapAB)
     return s;
 }
 inline bool swapAB = false, ready = false, drag = false;
+inline XINPUT_GAMEPAD previewPad{};
 inline int slot = -1;
 inline ULONGLONG retry = 0;
 inline void release()
 {
+    previewPad = {};
     ready = false;
     if (drag)
     {
@@ -117,6 +119,7 @@ inline bool poll(bool focused)
         retry = GetTickCount64() + 750;
         return true;
     }
+    previewPad = raw.Gamepad;
     State s = map(raw.Gamepad, swapAB);
     if (!ready)
     {

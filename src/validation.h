@@ -73,7 +73,7 @@ void verifyAnime(ofstream &log, Mode m, const Bytes &input)
         if (memcmp(splitFrame.data() + y * m.w * 8, reference.data() + y * m.w * 8, (m.w - 5) * 4))
             throw E_FAIL;
         int right = y * m.w * 8 + (m.w + 5) * 4;
-        if (memcmp(splitFrame.data()+right, full.data()+right, (m.w-5)*4))
+        if (memcmp(splitFrame.data() + right, full.data() + right, (m.w - 5) * 4))
             throw E_FAIL;
     }
     SendMessage(win, WM_KEYDOWN, 'C', 0);
@@ -102,8 +102,8 @@ void verifyAnime(ofstream &log, Mode m, const Bytes &input)
     {
         size_t offset = size_t(y) * m.w * 8;
         size_t right = offset + (m.w + 5) * 4;
-        if (memcmp(splitFrame.data()+offset, reference.data()+offset, (m.w-5)*4) ||
-            memcmp(splitFrame.data()+right, detail.data()+right, (m.w-5)*4))
+        if (memcmp(splitFrame.data() + offset, reference.data() + offset, (m.w - 5) * 4) ||
+            memcmp(splitFrame.data() + right, detail.data() + right, (m.w - 5) * 4))
             throw E_FAIL;
     }
     SendMessage(win, WM_KEYDOWN, 'C', 0);
@@ -112,11 +112,44 @@ void verifyAnime(ofstream &log, Mode m, const Bytes &input)
     {
         int start = ((y + m.h - 80) * m.w * 2 + m.w / 2 - 360) * 4;
         memcpy(comparison.data() + y * stride, reference.data() + start, stride);
-        memcpy(comparison.data() + (160+y) * stride, detail.data() + start, stride);
+        memcpy(comparison.data() + (160 + y) * stride, detail.data() + start, stride);
     }
     savePng(comparison, 720, 320, L"clarity-test.png");
     clarityStrength = 75;
     log << "Clarity 25/100 intensity and split reference OK" << endl;
     enhancement = 0;
     log << "Left comparison and zero-strength baseline verified" << endl;
+}
+
+void testFullscreenUi(ofstream &log)
+{
+    auto now = GetTickCount64();
+    xbox::drag = true;
+    revealChrome(now);
+    xbox::drag = false;
+    if (barVisible)
+        throw E_FAIL;
+    SendMessage(screen, WM_MOUSEMOVE, 0, MAKELPARAM(px(400), px(height - 2)));
+    if (!barVisible || !(GetWindowLong(chrome[0], GWL_STYLE) & WS_VISIBLE))
+        throw E_FAIL;
+    auto nav = button(11);
+    auto point = MAKELPARAM((nav.left + nav.right) / 2, (nav.top + nav.bottom) / 2);
+    SendMessage(chrome[0], WM_LBUTTONDOWN, 0, point);
+    SendMessage(chrome[0], WM_LBUTTONUP, 0, point);
+    if (pane != Pane::controls || !(GetWindowLong(chrome[2], GWL_STYLE) & WS_VISIBLE))
+        throw E_FAIL;
+    POINT mid{px(310), px(310)};
+    updateChrome(barUntil + 1, mid, true);
+    if (!barVisible)
+        throw E_FAIL;
+    SendMessage(win, WM_KEYDOWN, VK_ESCAPE, 0);
+    if (!fullscreen || pane != Pane::none)
+        throw E_FAIL;
+    updateChrome(barUntil - 1, mid, true);
+    if (!barVisible)
+        throw E_FAIL;
+    updateChrome(barUntil + 1, mid, true);
+    if (barVisible || hit(point) != -1)
+        throw E_FAIL;
+    log << "Fullscreen overlay, touch drag guard, panel click, Escape and timeout OK" << endl;
 }

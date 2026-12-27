@@ -11,18 +11,22 @@ inline void tell(Str text)
     until = GetTickCount64() + 3000;
     invalidate();
 }
+inline Str caption();
 inline void feedback()
 {
     static HWND toast = nullptr;
     static Str lastNotice;
-    if (!fullscreen || !until || GetForegroundWindow() != win || IsIconic(win))
+    bool badge = showRecord && recorder.running && !barVisible;
+    if (!fullscreen || (!until && !badge) || GetForegroundWindow() != win || IsIconic(win))
     {
         if (toast)
             DestroyWindow(toast);
         toast = nullptr;
         return;
     }
-    if (toast && lastNotice == note)
+    Str display = until ? note : caption();
+    static bool bars=false;
+    if (toast && lastNotice == display && bars==barVisible)
         return;
     if (!toast)
     {
@@ -36,8 +40,13 @@ inline void feedback()
         SetLayeredWindowAttributes(toast, 0, 230, LWA_ALPHA);
         SendMessage(toast, WM_SETFONT, WPARAM(normal), FALSE);
     }
-    lastNotice = note;
-    SetWindowText(toast, note.c_str());
+    bars=barVisible;
+    lastNotice = display;
+    RECT parent{};
+    GetWindowRect(win, &parent);
+    SetWindowPos(toast, nullptr, parent.left + px(18), parent.top + px(barVisible ? 70 : 18), px(until ? 340 : 106),
+                 px(36), SWP_NOZORDER | SWP_NOACTIVATE);
+    SetWindowText(toast, display.c_str());
     ShowWindow(toast, SW_SHOWNOACTIVATE);
 }
 inline void poll(bool wait = false)
@@ -104,7 +113,7 @@ inline Str caption()
         return recorder.job.valid() ? L"正在保存…" : L"截图 / 录制 ▾";
     auto sec = (clockMs() - recorder.start) / 1000;
     wchar_t buf[48];
-    swprintf_s(buf, L"● %02lld:%02lld ▾", sec / 60, sec % 60);
+    swprintf_s(buf, L"● %02lld:%02lld", sec / 60, sec % 60);
     return buf;
 }
 inline void action(int choice)

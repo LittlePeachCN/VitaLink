@@ -8,7 +8,11 @@ VitaLink 基于 [VitaStream](https://github.com/devnoname120/vitastream) 开发�
 
 VitaLink is built on [VitaStream](https://github.com/devnoname120/vitastream). Play games running on your Vita through your PC monitor and speakers. Use an Xbox controller, keyboard or mouse, and switch the Vita display off during play. The Windows interface is in Simplified Chinese.
 
-## v0.9.0-alpha.1 · 黑白界面 / Monochrome UI
+## v0.9.0 · 黑白界面 / Monochrome UI
+
+顶部控制与掌机面板提供手柄状态、键盘改键、触屏和屏幕管理。齿轮内可调界面、查看快捷键及诊断。全屏时移动鼠标至底边即可呼出控制栏。
+
+Use 控制 for the live Xbox diagram, keyboard bindings and touch input. 掌机 handles the Vita display and PS key. The gear opens preferences, diagnostics and shortcuts. Move the pointer to the bottom edge in fullscreen to show the controls.
 
 使用首页「采集规格」或「设备」设置分辨率和帧率。点「画质」调节增强效果。Esc 收起侧栏。升级时保留原有掌机插件和配置。
 
@@ -26,9 +30,9 @@ Select **清晰缩放** for contrast-limited Catmull-Rom luma scaling. Press C t
 
 ## v0.7.0 · 截图与录像 / Capture
 
-在「截图 / 录制」中使用 Ctrl+S 截图，Ctrl+R 开始或停止录像。文件保存在系统「视频」下的 VitaLink 文件夹。沿用 v0.5.0 插件。
+使用 Ctrl+S 截图，Ctrl+R 开始或停止录像。文件保存在系统「视频」下的 VitaLink 文件夹。沿用 v0.5.0 插件。
 
-Press Ctrl+S for a PNG or Ctrl+R to start or stop MP4 recording. Open **截图 / 录制** to browse the VitaLink folder in Windows Videos. Files use the original resolution without UI or upscaling. Select VitaStream audio before recording. Playback mute and volume do not affect recordings. Demo and video-only modes omit audio. Keep the v0.5.0 plugin.
+Press Ctrl+S for a PNG or Ctrl+R to start or stop MP4 recording. Use the folder button to browse the VitaLink folder in Windows Videos. Files use the original resolution without UI or upscaling. Select VitaStream audio before recording. Playback mute and volume do not affect recordings. Demo and video-only modes omit audio. Keep the v0.5.0 plugin.
 
 ## Installation
 
@@ -77,7 +81,7 @@ By default, the panel turns off during remote control. Change this under **掌�
 
 - Windows client — Visual Studio 2022 Desktop development with C++ and Windows SDK. Run `build.cmd` from the repository root. The HLSL conversion output is checked in. To regenerate it, run `node tools/convert.cjs`.
 - Vita plugin — set `VITASDK` to a Windows VitaSDK root with taiHEN headers and stub libraries. Run `plugin\build.cmd` from the root.
-- Output — `build\v0.9.0-alpha.1\`. Run `VitaLink.exe --self-test` in an empty writable directory to generate logs, PNGs and MP4 test clips. Simulated USB tests do not replace console testing.
+- Output — `build\v0.9.0\`. Run `VitaLink.exe --self-test` in an empty writable directory to generate logs, PNGs and MP4 test clips. Simulated USB tests do not replace console testing.
 
 ## 致谢 / Acknowledgements
 

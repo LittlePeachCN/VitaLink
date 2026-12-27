@@ -97,33 +97,4 @@ Str status(const inputlink::Info &i)
     return Str(i.panel & VL_DARK ? L"掌机已熄屏" : L"本客户端未熄屏") +
            (i.panel & VL_AWAKE ? L" · 防休眠中" : L" · 跟随原设置");
 }
-void menu()
-{
-    auto &l = inputlink::link;
-    auto i = l.read();
-    auto m = CreatePopupMenu();
-    AppendMenu(m, MF_GRAYED, 0, status(i).c_str());
-    if (!i.psResult.empty())
-        AppendMenu(m, MF_GRAYED, 0, i.psResult.c_str());
-    if (!l.enabled())
-        AppendMenu(m, MF_STRING, 7, L"连接掌机输入通道");
-    AppendMenu(m, MF_SEPARATOR, 0, nullptr);
-    UINT ok = live() && i.online && i.dock ? MF_STRING : MF_GRAYED;
-    AppendMenu(m, ok, 1, L"短按 PS    Home");
-    AppendMenu(m, ok, 2, L"长按 PS    1.8 秒");
-    AppendMenu(m, MF_SEPARATOR, 0, nullptr);
-    AppendMenu(m, ok, 3, wantDark() ? L"恢复亮屏    Ctrl+D" : L"立即熄屏    Ctrl+D");
-    AppendMenu(m, MF_STRING | (awake ? MF_CHECKED : 0), 4, L"投屏时防休眠    Ctrl+P");
-    AppendMenu(m, MF_SEPARATOR, 0, nullptr);
-    AppendMenu(m, MF_STRING, 10, L"仅手动熄屏");
-    AppendMenu(m, MF_STRING, 11, L"开启远程控制时熄屏");
-    AppendMenu(m, MF_STRING, 12, L"投屏后自动熄屏");
-    CheckMenuRadioItem(m, 10, 12, 10 + automatic, MF_BYCOMMAND);
-    auto r = button(12);
-    POINT p{r.left, r.bottom};
-    ClientToScreen(win, &p);
-    int choice = TrackPopupMenu(m, TPM_RETURNCMD, p.x, p.y, 0, win, nullptr);
-    DestroyMenu(m);
-    action(choice);
-}
 } // namespace dockui

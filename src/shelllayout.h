@@ -3,10 +3,26 @@ enum class Pane
 {
     none,
     device,
-    quality
+    quality,
+    controls,
+    keyboard,
+    dock,
+    audio,
+    settings,
+    shortcuts,
+    diagnostics,
+    about,
+    sources
 };
 Pane pane = Pane::none;
-constexpr int controlCount = 42;
+constexpr int controlCount = 107;
+ULONGLONG paneOpened = 0, barUntil = 0;
+bool barVisible = false, showRecord = true, animatePanels = true, showStats = true;
+HWND chrome[3]{};
+void arrangeChrome();
+void invalidate();
+void resetChrome();
+void revealChrome(ULONGLONG);
 int canvasWidth()
 {
     return width - (pane == Pane::none ? 0 : 312);
@@ -27,13 +43,21 @@ RECT preview()
 }
 void showPane(Pane next)
 {
+    if (next != pane)
+    {
+        gal::capture = -1;
+        paneOpened = GetTickCount64();
+    }
     pane = next;
     hover = -1;
     RECT r = preview();
     if (screen)
         MoveWindow(screen, r.left, r.top, r.right - r.left, r.bottom - r.top, TRUE);
     redraw = true;
-    InvalidateRect(win, nullptr, FALSE);
+    if (fullscreen)
+        revealChrome(GetTickCount64());
+    arrangeChrome();
+    invalidate();
 }
 int qualityGroup()
 {
@@ -45,6 +69,7 @@ RECT slider()
 {
     return box(width - 492, height - 44, 236, 32);
 }
+RECT panelControl(int i, int x);
 RECT button(int i)
 {
     int mid = canvasWidth() / 2, x = width - 294, top = width / 2 - 176, y = height - 46;
@@ -58,8 +83,10 @@ RECT button(int i)
         return box(top + 176, 9, 84, 40);
     case 12:
         return box(top + 264, 9, 84, 40);
+    case 42:
+        return box(width - 55, 9, 41, 40);
     case 7:
-        return box(width - 116, 9, 100, 40);
+        return box(width - 163, 9, 100, 40);
     case 1:
         return active ? box(12, y, 222, 36) : RECT{};
     case 5:
@@ -92,6 +119,8 @@ RECT button(int i)
         return {};
     if (i == 18)
         return box(width - 50, 70, 32, 32);
+    if (i >= 43)
+        return panelControl(i, x);
     if (pane == Pane::device)
     {
         if (i == 0)
@@ -121,5 +150,81 @@ RECT button(int i)
         if (g == 4 && i == 41)
             return box(x, 352, 276, 36);
     }
+    return {};
+}
+bool choosingAudio = false;
+int sourcePage = 0;
+const vector<Device> &sources()
+{
+    return choosingAudio ? audioList : videoList;
+}
+RECT panelControl(int i, int x)
+{
+    auto row = [=](int y, int h = 34) { return box(x, y, 276, h); };
+    auto half = [=](int y, bool right) { return box(x + (right ? 142 : 0), y, 134, 34); };
+    switch (pane)
+    {
+    case Pane::controls:
+        if (i == 43)
+            return row(109);
+        if (i == 44)
+            return row(277);
+        if (i == 45)
+            return row(318);
+        if (i == 46 || i == 47)
+            return half(359, i == 47);
+        if (i == 48)
+            return row(400);
+        if (i == 49)
+            return row(489);
+        break;
+    case Pane::keyboard:
+        if (i >= 50 && i <= 64)
+            return box(x + (i - 50) / 8 * 142, 145 + (i - 50) % 8 * 37, 134, 33);
+        if (i == 65 || i == 66)
+            return half(489, i == 66);
+        if (i == 67)
+            return box(x + 142, 404, 134, 33);
+        break;
+    case Pane::dock:
+        if (i == 68 || i == 69)
+            return half(228, i == 69);
+        if (i == 70 || i == 71)
+            return row(269 + 41 * (i - 70));
+        if (i >= 72 && i <= 74)
+            return row(382 + 35 * (i - 72), 32);
+        if (i == 75)
+            return row(491, 31);
+        break;
+    case Pane::audio:
+        if (i == 76 || i == 77)
+            return half(143, i == 77);
+        if (i == 78 || i == 79)
+            return half(289, i == 79);
+        if (i == 80)
+            return row(330);
+        if (i == 81)
+            return row(481);
+        break;
+    case Pane::settings:
+        if (i >= 82 && i <= 90)
+            return row(115 + 45 * (i - 82), 38);
+        break;
+    case Pane::diagnostics:
+        if (i >= 91 && i <= 93)
+            return row(353 + 41 * (i - 91));
+        break;
+    case Pane::sources:
+        if (i >= 95 && i < 105 && sourcePage * 10 + i - 95 <= int(sources().size()))
+            return row(114 + (i - 95) * 34, 31);
+        if (i == 105 || i == 106)
+            return half(458, i == 106);
+        break;
+    default:
+        break;
+    }
+    if (i == 94 &&
+        (pane == Pane::shortcuts || pane == Pane::about || pane == Pane::diagnostics || pane == Pane::sources))
+        return row(500, 29);
     return {};
 }

@@ -143,6 +143,7 @@ struct Canvas
         key(6, L"测试画面", false, true, black);
         key(19, L"安装帮助", false, true, black);
     }
+#include "panelpaint.h"
     void drawer()
     {
         if (pane == Pane::none)
@@ -151,8 +152,17 @@ struct Canvas
         fill(box(width - 312, 58, 312, height - 114), 19);
         fill(box(width - 312, 58, 1, height - 114), 49);
         bool device = pane == Pane::device;
-        text(box(x, 70, 210, 32), device ? L"设备" : L"画质设置", white, 1, false);
+        const wchar_t *titles[] = {L"",           L"设备",         L"画质设置",
+                                   L"控制",       L"GAL 键盘映射", L"掌机管理",
+                                   L"音频与延迟", L"设置",         L"快捷键",
+                                   L"连接诊断",   L"关于",         choosingAudio ? L"选择音频输入" : L"选择视频设备"};
+        text(box(x, 70, 210, 32), titles[int(pane)], white, 1, false);
         key(18, L"×", false, true, 19);
+        if (pane != Pane::device && pane != Pane::quality)
+        {
+            details(x);
+            return;
+        }
         if (device)
         {
             key(0, vid < 0 ? L"选择视频设备" : L"视频   " + videoList[vid].name + L"  ▾", false, !active);
@@ -192,7 +202,7 @@ struct Canvas
             if (renderer)
             {
                 text(box(x, 485, 276, 25), renderer->qualityStatus, soft);
-                if (renderer->timer.ms >= 0)
+                if (showStats && renderer->timer.ms >= 0)
                 {
                     wchar_t buf[64];
                     swprintf_s(buf, L"GPU   %.2f ms", renderer->timer.ms);
@@ -225,12 +235,23 @@ struct Canvas
         };
         nav(14, L"\uE7F8", L"设备", pane == Pane::device);
         nav(9, L"\uE91B", L"画质", pane == Pane::quality);
-        nav(11, L"\uE7FC", galWait ? L"连接中" : L"控制", ctl.keyboard() || ctl.pointer() || ctl.gamepad());
-        nav(12, L"\uE7E8", ctl.read().panel & VL_DARK ? L"已熄屏" : L"掌机", false);
-        key(7, stream.synced ? L"音画同步  ▾" : L"低延迟  ▾", false, true, black);
+        nav(11, L"\uE7FC", galWait ? L"连接中" : L"控制", pane == Pane::controls || pane == Pane::keyboard);
+        nav(12, L"\uE7E8", ctl.read().panel & VL_DARK ? L"已熄屏" : L"掌机", pane == Pane::dock);
+        key(7, stream.synced ? L"音画同步  ›" : L"低延迟  ›", pane == Pane::audio, true, black);
+        auto gear = button(42);
+        if (hover == 42 || pane == Pane::settings)
+            fill(gear, 46, 8);
+        text(gear, L"\uE713", white, 4);
         if (!visible)
             home();
         drawer();
+        auto age = GetTickCount64() - paneOpened;
+        if (animatePanels && pane != Pane::none && age < 150)
+        {
+            auto c = D2D1::ColorF(0x131313u, 0.65f * (1 - float(age) / 150.f));
+            brush->SetColor(c);
+            target->FillRectangle(bounds(box(width - 312, 58, 312, height - 114)), brush.Get());
+        }
         int y = height - 46;
         if (media::until)
             text(box(16, y, width - 550, 36), media::note, white, 0, false);
@@ -243,7 +264,8 @@ struct Canvas
                 (demo                           ? Str(L"测试画面")
                  : reconnect::session.waiting() ? Str(L"重连中")
                                                 : Str(L"USB 投屏")) +
-                    L"    " + to_wstring(m.w) + L" × " + to_wstring(m.h) + L"   " + to_wstring(fps) + L" FPS  ›",
+                    L"    " + to_wstring(m.w) + L" × " + to_wstring(m.h) +
+                    (showStats ? L"   " + to_wstring(fps) + L" FPS  ›" : Str(L"  ›")),
                 false, true, black);
             Str info = !errAudio.empty() ? errAudio
                        : demo            ? L"无音频"
@@ -278,13 +300,16 @@ struct Canvas
         glyph(13, L"\uE838");
         glyph(8, L"\uE740");
     }
-    void paintTo(HDC dc)
+    void paintTo(HDC dc, RECT region = {})
     {
         init();
-        RECT area = box(0, 0, width, height);
+        if (IsRectEmpty(&region))
+            region = box(0, 0, width, height);
+        RECT area = {0, 0, region.right - region.left, region.bottom - region.top};
         check(target->BindDC(dc, &area));
         target->SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
         target->BeginDraw();
+        target->SetTransform(D2D1::Matrix3x2F::Translation(-float(region.left), -float(region.top)));
         try
         {
             draw();

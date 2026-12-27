@@ -1,3 +1,13 @@
+# VitaLink v0.9.0 · 本地构建 / Local build
+
+- 全部侧栏采用黑白界面。控制面板提供手柄按键预览、GAL 键盘改键、触屏开关。掌机面板集中管理 PS 键、亮屏、熄屏和防休眠。
+- 设置中心提供快捷键、诊断、录制指示和动画控制。记录手动选择的音视频设备与采集规格。
+- 全屏移到下边缘呼出控制栏，关闭侧栏并移开光标约 2.5 秒后隐藏。保留原 v0.5.0 掌机插件，仅替换 Windows 客户端。
+
+The monochrome side panels now cover Xbox input feedback, GAL key bindings, touch, display power and audio timing. The settings panel includes shortcuts, diagnostics, recording status and transition options. Capture format and explicit input selections persist. Move to the bottom edge in fullscreen to reveal controls. Keep the v0.5.0 Vita plugin and replace the Windows client.
+
+基于 [VitaStream](https://github.com/devnoname120/vitastream) 开发，感谢 devnoname120 和所有贡献者。 / Built on VitaStream with thanks to devnoname120 and all contributors.
+
 # VitaLink v0.9.0-alpha.1 · 本地测试版 / Local test build
 
 采用 Vita Screen 单色标志和 Direct2D / DirectWrite 界面，新增设备与画质侧栏、底部快捷操作。保存六档采集规格。控制、掌机与延迟设置仍使用系统菜单。保留原插件，替换 VitaLink.exe。

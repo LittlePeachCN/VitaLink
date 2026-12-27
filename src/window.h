@@ -29,6 +29,7 @@ void releaseDevices()
 {
     xbox::release();
 }
+#include "shelllayout.h"
 void toggleFullscreen()
 {
     if (!visible && !fullscreen)
@@ -40,6 +41,7 @@ void toggleFullscreen()
             !GetWindowPlacement(win, &previousPlacement))
             return;
         originalStyle = GetWindowLongPtr(win, GWL_STYLE);
+        resetChrome();
         fullscreen = true;
         SetWindowLongPtr(win, GWL_STYLE, (originalStyle & ~WS_OVERLAPPEDWINDOW) | WS_POPUP);
         auto m = mi.rcMonitor;
@@ -48,6 +50,7 @@ void toggleFullscreen()
     }
     else
     {
+        resetChrome();
         fullscreen = false;
         SetWindowLongPtr(win, GWL_STYLE, originalStyle);
         SetWindowPlacement(win, &previousPlacement);
@@ -61,6 +64,13 @@ void toggleFullscreen()
 }
 LRESULT CALLBACK videoProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 {
+    if (fullscreen && msg == WM_MOUSEMOVE && !(wp & MK_LBUTTON) && short(HIWORD(lp)) >= px(height - 9))
+        revealChrome(GetTickCount64());
+    if (fullscreen && msg == WM_LBUTTONDOWN && pane != Pane::none)
+    {
+        showPane(Pane::none);
+        return 0;
+    }
     auto &link = inputlink::link;
     if ((msg == WM_CAPTURECHANGED || msg == WM_CANCELMODE) && xbox::drag)
     {
@@ -111,7 +121,7 @@ LRESULT CALLBACK videoProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         SetFocus(win);
         return 0;
     }
-    if (msg == WM_SETCURSOR && fullscreen)
+    if (msg == WM_SETCURSOR && fullscreen && !barVisible)
     {
         SetCursor(nullptr);
         return TRUE;
@@ -126,9 +136,16 @@ LRESULT CALLBACK videoProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
     }
     return DefWindowProc(hwnd, msg, wp, lp);
 }
-#include "shelllayout.h"
 void invalidate()
 {
+    if (fullscreen)
+    {
+        if (barVisible)
+            for (auto h : chrome)
+                if (h)
+                    InvalidateRect(h, nullptr, FALSE);
+        return;
+    }
     InvalidateRect(win, nullptr, FALSE);
 }
 Str prefs;
@@ -197,7 +214,8 @@ void saveVolume()
 }
 bool onSlider(LPARAM lp)
 {
-    if(fullscreen)return false;
+    if (fullscreen && !barVisible)
+        return false;
     auto r = slider();
     return PtInRect(&r, {short(LOWORD(lp)), short(HIWORD(lp))});
 }
@@ -211,27 +229,35 @@ void dragVolume(LPARAM lp)
     auto r = slider();
     setVolume(MulDiv(short(LOWORD(lp)) - r.left - px(12), 100, px(172)));
 }
+int preferredSource(const vector<Device> &list, const wchar_t *key, const Str &priorId)
+{
+    wchar_t value[4096]{};
+    if (!prefs.empty())
+        GetPrivateProfileString(L"Sources", key, L"", value, DWORD(size(value)), prefs.c_str());
+    Str saved = value;
+    if (saved == L"off")
+        return -1;
+    for (int i = 0; i < int(list.size()); ++i)
+        if (list[i].id == (saved.empty() ? priorId : saved))
+            return i;
+    if (saved.empty())
+        for (int i = 0; i < int(list.size()); ++i)
+            if (isVita(list[i].name + list[i].id))
+                return i;
+    return -1;
+}
 void refresh()
 {
-    auto update = [](auto &list, int &idx, auto scan) {
-        Str old = idx >= 0 ? list[idx].id : L"";
-        idx = -1;
-        list = scan();
-        for (int i = 0; i < (int)list.size(); i++)
-        {
-            if (!old.empty() && list[i].id == old)
-            {
-                idx = i;
-                break;
-            }
-            if (idx < 0 && isVita(list[i].name + list[i].id))
-                idx = i;
-        }
+    auto update = [](auto &list, int &idx, auto scan, const wchar_t *key) {
+        Str previousId = idx >= 0 ? list[idx].id : L"";
+        auto found = scan();
+        idx = preferredSource(found, key, previousId);
+        list = move(found);
     };
     try
     {
-        update(videoList, vid, cameras);
-        update(audioList, aud, inputs);
+        update(videoList, vid, cameras, L"Video");
+        update(audioList, aud, inputs, L"Audio");
         message = vid < 0 ? L"未识别到 VitaStream" : L"设备就绪，点击连接";
     }
     catch (HRESULT h)
@@ -392,189 +418,28 @@ void galToggle(int device = 0)
     link.toggleGal();
     invalidate();
 }
-void galSettings()
-{
-    releaseDevices();
-    galWait = 0;
-    if (DialogBoxW(GetModuleHandle(nullptr), MAKEINTRESOURCEW(101), win, gal::settings) == IDOK)
-        gal::keyboard.layout.save(prefs);
-    SetFocus(win);
-    invalidate();
-}
+#include "panelactions.h"
 #include "shellactions.h"
+#include "fullscreenui.h"
 void click(int i)
 {
-    if(shellAction(i))return;
-    if (i == 12)
-    {
-        dockui::menu();
+    if (shellAction(i))
         return;
-    }
-    if (i == 11)
-    {
-        auto r = button(11);
-        POINT p{r.left, r.bottom};
-        ClientToScreen(win, &p);
-        auto menu = CreatePopupMenu();
-        auto &ctl = inputlink::link;
-        AppendMenu(menu, MF_STRING | (ctl.gamepad() ? MF_CHECKED : 0), 4, L"Xbox 360 / One 手柄    Ctrl+G");
-        AppendMenu(menu, MF_STRING | (xbox::swapAB ? MF_CHECKED : 0), 6, L"手柄互换 A / B");
-        AppendMenu(menu, MF_STRING | (ctl.pointer() ? MF_CHECKED : 0), 5, L"鼠标前触屏（实验）    Ctrl+T");
-        AppendMenu(menu, MF_SEPARATOR, 0, nullptr);
-        AppendMenu(menu, MF_STRING, 1, inputlink::link.keyboard() ? L"关闭键盘控制    F8" : L"开启键盘控制    F8");
-        AppendMenu(menu, MF_STRING, 2, L"查看与修改键位    F9");
-        AppendMenu(menu, MF_STRING | (gal::keyboard.layout.swapOX ? MF_CHECKED : 0), 3, L"互换 ○ / ×    F3");
-        int choice = TrackPopupMenu(menu, TPM_RETURNCMD, p.x, p.y, 0, win, nullptr);
-        DestroyMenu(menu);
-        if (choice == 4 || choice == 5)
-            galToggle(choice - 3);
-        if (choice == 6)
-        {
-            releaseDevices();
-            xbox::swapAB = !xbox::swapAB;
-            if (!prefs.empty())
-                WritePrivateProfileString(L"Xbox", L"SwapAB", xbox::swapAB ? L"1" : L"0", prefs.c_str());
-        }
-        if (choice == 1)
-            galToggle();
-        if (choice == 2)
-            galSettings();
-        if (choice == 3)
-        {
-            releaseDevices();
-            gal::keyboard.layout.swapOX = !gal::keyboard.layout.swapOX;
-            gal::keyboard.layout.save(prefs);
-            invalidate();
-        }
-        return;
-    }
-    if (i == 10)
-    {
-        auto &link = inputlink::link;
-        if (!link.enabled())
-        {
-            link.start();
-            invalidate();
-            return;
-        }
-        auto info = link.read();
-        HMENU menu = CreatePopupMenu();
-        Str linkTitle = L"VitaLinkInput   " + info.port +
-                        (info.online ? (info.dock       ? L"  0.5 兼容"
-                                        : info.fix      ? L"  α3.1"
-                                        : info.extended ? L"  α3"
-                                        : info.gal      ? L"  α2"
-                                        : info.patched  ? L"  α1.1"
-                                                        : L"  α1")
-                                     : L"");
-        AppendMenu(menu, MF_GRAYED, 0, linkTitle.c_str());
-        AppendMenu(menu, MF_GRAYED, 0, info.detail.c_str());
-        if (info.online && info.fix)
-        {
-            Str shoulders = info.left + L"    " + info.right;
-            if (!info.left.empty() || !info.right.empty())
-                AppendMenu(menu, MF_GRAYED, 0, shoulders.c_str());
-            if (!info.touch.empty())
-                AppendMenu(menu, MF_GRAYED, 0, info.touch.c_str());
-        }
-        else if (info.online && info.extended)
-            AppendMenu(menu, MF_GRAYED, 0, L"请升级至 v0.5.0 修复肩键及触屏");
-        if (!info.test.empty())
-            AppendMenu(menu, MF_GRAYED, 0, info.test.c_str());
-        AppendMenu(menu, MF_SEPARATOR, 0, nullptr);
-        AppendMenu(
-            menu,
-            (info.online && !reconnect::session.waiting() && !link.keyboard() && !link.gamepad() && !link.pointer()
-                 ? MF_STRING
-                 : MF_GRAYED),
-            1, L"发送一次十字键 ↓（会操作掌机）");
-        AppendMenu(menu, MF_STRING, 2, L"断开输入连接");
-        auto r = button(10);
-        POINT p{r.left, r.top};
-        ClientToScreen(win, &p);
-        int choice = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_BOTTOMALIGN, p.x, p.y, 0, win, nullptr);
-        DestroyMenu(menu);
-        if (choice == 1)
-            link.down();
-        if (choice == 2)
-        {
-            galWait = 0;
-            releaseDevices();
-            link.stop();
-        }
-        invalidate();
-        return;
-    }
     if (i == 8)
-    {
         toggleFullscreen();
-        return;
-    }
-    if (i == 7)
-    {
-        HMENU menu = CreatePopupMenu();
-        AppendMenu(menu, MF_STRING | (!stream.synced ? MF_CHECKED : 0), 1, L"低延迟 · 最新画面优先");
-        AppendMenu(menu, MF_STRING | (stream.synced ? MF_CHECKED : 0), 2, L"音画同步 · 跟随音频缓冲");
-        AppendMenu(menu, MF_SEPARATOR, 0, nullptr);
-        int offset = stream.offset;
-        Str desc = L"手动补偿   " +
-                   (offset == 0 ? Str(L"关闭")
-                                : Str(offset > 0 ? L"声音延后 " : L"画面延后 ") + to_wstring(abs(offset)) + L" ms");
-        AppendMenu(menu, MF_STRING | MF_GRAYED, 0, desc.c_str());
-        AppendMenu(menu, MF_STRING, 3, L"声音偏早 · 延后声音 10 ms     →");
-        AppendMenu(menu, MF_STRING, 4, L"声音偏晚 · 延后画面 10 ms     ←");
-        AppendMenu(menu, MF_STRING, 5, L"清除手动补偿     0");
-        auto r = button(7);
-        POINT p{r.left, r.bottom};
-        ClientToScreen(win, &p);
-        int choice = TrackPopupMenu(menu, TPM_RETURNCMD, p.x, p.y, 0, win, nullptr);
-        DestroyMenu(menu);
-        if (choice == 1 || choice == 2)
-            stream.synced = choice == 2;
-        if (choice >= 3)
-            stream.offset = choice == 5 ? 0 : clamp(offset + (choice == 3 ? 10 : -10), -150, 150);
-        if (choice)
-        {
-            saveVolume();
-            invalidate();
-        }
-        return;
-    }
-    if (i == 5)
+    else if (i == 5)
     {
         stream.mute = !stream.mute;
         saveVolume();
         invalidate();
-        return;
     }
-    if (active)
-        return;
-    if (i == 4)
+    else if (i == 4)
     {
-        refresh();
-        return;
+        if (!active)
+            refresh();
     }
-    if (i != 0 && i != 2)
-        return;
-    HMENU menu = CreatePopupMenu();
-    int n = int((i ? audioList : videoList).size());
-    int &idx = i == 0 ? vid : aud;
-    for (int j = -1; j < n; j++)
-    {
-        Str name = j < 0 ? (i ? L"仅画面" : L"未选择") : (i ? audioList : videoList)[j].name;
-        AppendMenu(menu, MF_STRING | (idx == j ? MF_CHECKED : 0), j + 2, name.c_str());
-    }
-    auto r = button(i);
-    POINT p{r.left, r.bottom};
-    ClientToScreen(win, &p);
-    int choice = TrackPopupMenu(menu, TPM_RETURNCMD, p.x, p.y, 0, win, nullptr);
-    DestroyMenu(menu);
-    if (choice)
-    {
-        idx = choice - 2;
-        message = vid < 0 ? L"请先选择视频设备" : L"设备就绪，点击连接";
-        invalidate();
-    }
+    else
+        panelAction(i);
 }
 void stopAudio()
 {
@@ -796,10 +661,11 @@ void tick()
         invalidate();
     }
 }
+int pressedButton = -1;
 int hit(LPARAM l)
 {
     POINT p{short(LOWORD(l)), short(HIWORD(l))};
-    if (fullscreen)
+    if (fullscreen && !barVisible)
         return -1;
     for (int i = 0; i < controlCount; i++)
     {
@@ -813,6 +679,25 @@ LRESULT CALLBACK proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 {
     switch (msg)
     {
+    case WM_DPICHANGED: {
+        auto suggested = reinterpret_cast<RECT *>(lp);
+        MONITORINFO monitor{sizeof(MONITORINFO)};
+        if (GetMonitorInfo(MonitorFromRect(suggested, MONITOR_DEFAULTTONEAREST), &monitor))
+        {
+            auto a = monitor.rcWork;
+            dpiScale = min({HIWORD(wp) / 96.f, (a.right - a.left - 32) / 850.f, (a.bottom - a.top - 110) / 605.f});
+            shellui::canvas = {};
+            RECT r = fullscreen ? monitor.rcMonitor : *suggested;
+            SetWindowPos(hwnd, nullptr, r.left, r.top, r.right - r.left, r.bottom - r.top,
+                         SWP_NOZORDER | SWP_NOACTIVATE);
+            invalidate();
+        }
+        return 0;
+    }
+    case WM_CTLCOLORSTATIC:
+        SetTextColor(reinterpret_cast<HDC>(wp),RGB(245,245,245));
+        SetBkColor(reinterpret_cast<HDC>(wp),RGB(0,0,0));
+        return reinterpret_cast<LRESULT>(GetStockObject(BLACK_BRUSH));
     case WM_GETMINMAXINFO:
         ((MINMAXINFO *)lp)->ptMinTrackSize = {px(860), px(640)};
         return 0;
@@ -824,11 +709,13 @@ LRESULT CALLBACK proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         RECT r = preview();
         if (screen)
             MoveWindow(screen, r.left, r.top, r.right - r.left, r.bottom - r.top, TRUE);
+        arrangeChrome();
         redraw = true;
         InvalidateRect(hwnd, nullptr, FALSE);
         return 0;
     }
     case WM_LBUTTONDOWN:
+        pressedButton = hit(lp);
         if (onSlider(lp))
         {
             dragging = true;
@@ -858,7 +745,7 @@ LRESULT CALLBACK proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         int i = hit(lp);
         if (i != hover)
         {
-            TRACKMOUSEEVENT track{sizeof(TRACKMOUSEEVENT),TME_LEAVE,hwnd,0};
+            TRACKMOUSEEVENT track{sizeof(TRACKMOUSEEVENT), TME_LEAVE, hwnd, 0};
             TrackMouseEvent(&track);
             hover = i;
             invalidate();
@@ -868,7 +755,7 @@ LRESULT CALLBACK proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         return 0;
     }
     case WM_MOUSELEAVE:
-        hover=-1;
+        hover = -1;
         invalidate();
         return 0;
     case WM_LBUTTONUP:
@@ -878,13 +765,22 @@ LRESULT CALLBACK proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
             ReleaseCapture();
             return 0;
         }
-        click(hit(lp));
+        if (int id = hit(lp); id >= 0 && id == pressedButton)
+            click(id);
+        pressedButton = -1;
         return 0;
     case WM_EXITMENULOOP:
     case WM_EXITSIZEMOVE:
         modalInput = false;
         break;
     case WM_KILLFOCUS:
+        if (msg == WM_KILLFOCUS)
+        {
+            gal::capture = -1;
+            pressedButton = -1;
+            invalidate();
+        }
+        [[fallthrough]];
     case WM_ENTERMENULOOP:
     case WM_ENTERSIZEMOVE:
     case WM_CANCELMODE:
@@ -913,7 +809,13 @@ LRESULT CALLBACK proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         }
         break;
     case WM_KEYDOWN:
-        if(wp==VK_ESCAPE && !fullscreen && pane!=Pane::none){showPane(Pane::none);return 0;}
+        if (editorKey(UINT(wp), (lp & (1 << 30)) != 0))
+            return 0;
+        if (wp == VK_ESCAPE && pane != Pane::none)
+        {
+            showPane(Pane::none);
+            return 0;
+        }
         if ((wp == 'S' || wp == 'R') && (GetKeyState(VK_CONTROL) & 0x8000))
         {
             if (!(lp & (1 << 30)))
@@ -947,12 +849,7 @@ LRESULT CALLBACK proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
             if (wp == VK_F9)
                 galSettings();
             if (wp == VK_F3)
-            {
-                releaseDevices();
-                gal::keyboard.layout.swapOX = !gal::keyboard.layout.swapOX;
-                gal::keyboard.layout.save(prefs);
-                invalidate();
-            }
+                swapKeys();
             return 0;
         }
         if (inputlink::link.keyboard())
@@ -979,7 +876,11 @@ LRESULT CALLBACK proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         }
         if (wp == 'C' && !(lp & (1 << 30)))
         {
-            if(qualityGroup()==2 || qualityGroup()==4){click(40);return 0;}
+            if (qualityGroup() == 2 || qualityGroup() == 4)
+            {
+                click(40);
+                return 0;
+            }
             if (enhancement == clarityMode)
             {
                 clarityCompare = !clarityCompare;
@@ -1035,6 +936,38 @@ LRESULT CALLBACK proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         {
             auto &link = inputlink::link;
             media::poll();
+            auto now = GetTickCount64();
+            if (fullscreen && barVisible)
+            {
+                POINT p{};
+                GetCursorPos(&p);
+                ScreenToClient(win, &p);
+                updateChrome(now, p, GetForegroundWindow() == win);
+            }
+            static ULONGLONG nextPaint = 0;
+            if (paneOpened && now - paneOpened >= 160)
+            {
+                paneOpened = 0;
+                invalidate();
+            }
+            if (paneOpened && animatePanels && now + 16 < nextPaint)
+                nextPaint = now;
+            if (pane != Pane::none && now >= nextPaint)
+            {
+                bool animating = animatePanels && now - paneOpened < 180;
+                nextPaint = now + (animating ? 16 : pane == Pane::controls && link.gamepad() ? 40 : 350);
+                if (animating || pane == Pane::controls || pane == Pane::dock || pane == Pane::diagnostics ||
+                    pane == Pane::audio || pane == Pane::device)
+                {
+                    if (fullscreen)
+                        InvalidateRect(chrome[2], nullptr, FALSE);
+                    else
+                    {
+                        auto region = chromeRect(2);
+                        InvalidateRect(win, &region, FALSE);
+                    }
+                }
+            }
             link.heartbeat();
             dockui::update();
             static int priorPanel = -1;
@@ -1066,7 +999,7 @@ LRESULT CALLBACK proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
                 releaseDevices();
                 invalidate();
             }
-            if (xbox::poll(!modalInput && GetForegroundWindow() == win && GetFocus() == win))
+            if (xbox::poll(pane != Pane::keyboard && !modalInput && GetForegroundWindow() == win && GetFocus() == win))
                 invalidate();
             static bool before = false;
             if (link.keyboard() != before)
@@ -1077,33 +1010,41 @@ LRESULT CALLBACK proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
                 invalidate();
             }
         }
-        if (msg == WM_TIMER && inputlink::link.enabled() && !fullscreen && pane==Pane::device)
-        {
-            static ULONGLONG next = 0;
-            if (GetTickCount64() >= next)
-            {
-                next = GetTickCount64() + 300;
-                RECT area = button(10);
-                InvalidateRect(hwnd, &area, FALSE);
-            }
-        }
         tick();
         return 0;
     case WM_ERASEBKGND:
         return 1;
     case WM_PAINT: {
+        if (fullscreen)
+        {
+            ValidateRect(hwnd, nullptr);
+            return 0;
+        }
         PAINTSTRUCT st;
         HDC dc = BeginPaint(hwnd, &st);
         RECT r;
         GetClientRect(hwnd, &r);
-        HDC mem = CreateCompatibleDC(dc);
-        auto bmp = CreateCompatibleBitmap(dc, r.right, r.bottom);
-        auto old = SelectObject(mem, bmp);
-        try{paint(mem);}catch(HRESULT){FillRect(mem,&r,(HBRUSH)GetStockObject(BLACK_BRUSH));}
-        BitBlt(dc, 0, 0, r.right, r.bottom, mem, 0, 0, SRCCOPY);
-        SelectObject(mem, old);
-        DeleteObject(bmp);
-        DeleteDC(mem);
+        RECT area = st.rcPaint;
+        if (!IsRectEmpty(&area))
+        {
+            HDC mem = CreateCompatibleDC(dc);
+            int w = area.right - area.left, h = area.bottom - area.top;
+            auto bmp = CreateCompatibleBitmap(dc, w, h);
+            auto old = SelectObject(mem, bmp);
+            try
+            {
+                shellui::canvas.paintTo(mem, area);
+                BitBlt(dc, area.left, area.top, w, h, mem, 0, 0, SRCCOPY);
+            }
+            catch (HRESULT)
+            {
+                shellui::canvas = {};
+                FillRect(dc, &area, (HBRUSH)GetStockObject(BLACK_BRUSH));
+            }
+            SelectObject(mem, old);
+            DeleteObject(bmp);
+            DeleteDC(mem);
+        }
         EndPaint(hwnd, &st);
         return 0;
     }
@@ -1209,13 +1150,22 @@ void selfTest()
     if (!GetTempPath(MAX_PATH, temp) || !GetTempFileName(temp, L"vlt", 0, file))
         throw E_FAIL;
     prefs = file;
+    vector<Device> simulated = {{L"VitaStream", L"usbA"}, {L"VitaStream", L"usbB"}};
+    for (auto value : {L"usbB", L"off", L"missing"})
+    {
+        WritePrivateProfileString(L"Sources", L"Audio", value, prefs.c_str());
+        if (preferredSource(simulated, L"Audio", L"usbA") != (Str(value) == L"usbB" ? 1 : -1))
+            throw E_FAIL;
+    }
+    log << "Saved input, missing source and video-only preference OK" << endl;
     click(17);
-    if(pane!=Pane::device)throw E_FAIL;
+    if (pane != Pane::device)
+        throw E_FAIL;
     if (loadCaptureMode() != 0)
         throw E_FAIL;
     for (int i = 0; i < int(size(modes)); ++i)
     {
-        click(20+i);
+        click(20 + i);
         mode = -1;
         readVolume();
         if (mode != i)
@@ -1226,20 +1176,46 @@ void selfTest()
     if (!selectCaptureMode(2))
         throw E_FAIL;
     click(9);
-    if (pane!=Pane::quality)throw E_FAIL;
-    for(int group=0;group<6;++group)
+    if (pane != Pane::quality)
+        throw E_FAIL;
+    for (int group = 0; group < 6; ++group)
     {
-        click(27+group);
-        if(qualityGroup()!=group)throw E_FAIL;
+        click(27 + group);
+        if (qualityGroup() != group)
+            throw E_FAIL;
     }
     click(30);
     click(35);
     click(37);
-    if(enhancement!=7 || animeStrength!=50)throw E_FAIL;
+    if (enhancement != 7 || animeStrength != 50)
+        throw E_FAIL;
     click(38);
     click(18);
-    if(pane!=Pane::none)throw E_FAIL;
+    if (pane != Pane::none)
+        throw E_FAIL;
     log << "Device and quality panel navigation, presets and strength OK" << endl;
+    click(42);
+    click(82);
+    click(83);
+    click(84);
+    showRecord = animatePanels = showStats = true;
+    loadInterface();
+    if (showRecord || animatePanels || showStats)
+        throw E_FAIL;
+    click(82);
+    click(83);
+    click(84);
+    click(86);
+    click(77);
+    click(79);
+    if (!stream.synced || stream.offset != 10)
+        throw E_FAIL;
+    click(80);
+    click(76);
+    click(18);
+    if (stream.synced || stream.offset != 0)
+        throw E_FAIL;
+    log << "Interface preferences and audio compensation OK" << endl;
     log << "Capture persistence: all 6 formats, missing and invalid fallback OK" << endl;
     stream.synced = true;
     stream.offset = -70;
@@ -1272,52 +1248,64 @@ void selfTest()
     if (stream.volume != 47 || stream.mute)
         throw E_FAIL;
     log << "Volume/mute save, restore and unmute OK" << endl;
-    for (auto state : {Pane::none,Pane::device,Pane::quality})
-    for (auto dims : {pair{844, 600}, pair{1184, 700}, pair{1600, 900}})
-    {
-        pane=state;
-        enhancement=5;
-        width = dims.first;
-        height = dims.second;
-        auto track = slider();
-        for (int v : {0, 50, 100})
-        {
-            auto point = MAKELPARAM(track.left + px(12) + MulDiv(v, px(172), 100), track.top + px(12));
-            if (!onSlider(point))
-                throw E_FAIL;
-            dragVolume(point);
-            if (stream.volume != v)
-                throw E_FAIL;
-        }
-        for (int i = 0; i < controlCount; i++)
-        {
-            auto a = button(i), view = preview(), bar = slider();
-            RECT intersection{};
-            if(IsRectEmpty(&a)) continue;
-            bool homeButton=i==3||i==6||i==17||i==19;
-            if (IntersectRect(&intersection, &a, &bar) || a.bottom > px(height) || a.left<0 || a.right>px(width) ||
-                (!homeButton && IntersectRect(&intersection, &a, &view)) || hit(MAKELPARAM((a.left+a.right)/2,(a.top+a.bottom)/2))!=i)
-                throw E_FAIL;
-            for (int j = 0; j < i; j++)
+    float systemScale = dpiScale;
+    for (float scale : {1.f, 1.25f, 1.5f, 1.75f, 2.f})
+        for (auto state : {Pane::none, Pane::device, Pane::quality, Pane::controls, Pane::keyboard, Pane::dock,
+                           Pane::audio, Pane::settings, Pane::diagnostics, Pane::shortcuts, Pane::about, Pane::sources})
+            for (auto dims : {pair{844, 600}, pair{1184, 700}, pair{1600, 900}})
             {
-                auto b = button(j);
-                if (IntersectRect(&intersection, &a, &b))
-                    throw E_FAIL;
+                dpiScale = scale;
+                pane = state;
+                enhancement = 5;
+                width = dims.first;
+                height = dims.second;
+                auto track = slider();
+                for (int v : {0, 50, 100})
+                {
+                    auto point = MAKELPARAM(track.left + px(12) + MulDiv(v, px(172), 100), track.top + px(12));
+                    if (!onSlider(point))
+                        throw E_FAIL;
+                    dragVolume(point);
+                    if (stream.volume != v)
+                        throw E_FAIL;
+                }
+                for (int i = 0; i < controlCount; i++)
+                {
+                    auto a = button(i), view = preview(), bar = slider();
+                    RECT intersection{};
+                    if (IsRectEmpty(&a))
+                        continue;
+                    bool homeButton = i == 3 || i == 6 || i == 17 || i == 19;
+                    if (IntersectRect(&intersection, &a, &bar) || a.bottom > px(height) || a.left < 0 ||
+                        a.right > px(width) || (!homeButton && IntersectRect(&intersection, &a, &view)) ||
+                        hit(MAKELPARAM((a.left + a.right) / 2, (a.top + a.bottom) / 2)) != i)
+                        throw E_FAIL;
+                    for (int j = 0; j < i; j++)
+                    {
+                        auto b = button(j);
+                        if (IntersectRect(&intersection, &a, &b))
+                            throw E_FAIL;
+                    }
+                }
+                if (width != 844 || (scale != 1.f && scale != 2.f))
+                    continue;
+                if (state == Pane::none)
+                    shellui::canvas = {};
+                HDC dc = GetDC(win);
+                HDC mem = CreateCompatibleDC(dc);
+                auto bmp = CreateCompatibleBitmap(dc, px(width), px(height));
+                auto old = SelectObject(mem, bmp);
+                paint(mem);
+                SelectObject(mem, old);
+                DeleteObject(bmp);
+                DeleteDC(mem);
+                ReleaseDC(win, dc);
             }
-        }
-        HDC dc = GetDC(win);
-        HDC mem = CreateCompatibleDC(dc);
-        auto bmp = CreateCompatibleBitmap(dc, px(width), px(height));
-        auto old = SelectObject(mem, bmp);
-        paint(mem);
-        SelectObject(mem, old);
-        DeleteObject(bmp);
-        DeleteDC(mem);
-        ReleaseDC(win, dc);
-    }
-    enhancement=0;
-    pane=Pane::none;
-    log << "Layout and offscreen painting OK" << endl;
+    enhancement = 0;
+    pane = Pane::none;
+    shellui::canvas = {};
+    dpiScale = systemScale;
+    log << "12 panel states x 3 sizes x 5 DPI scales, hit testing and offscreen painting OK" << endl;
     for (int i = 0; i < (int)size(modes); i++)
     {
         mode = i;
@@ -1344,10 +1332,12 @@ void selfTest()
         {
             RECT before{}, after{}, child{}, client{};
             click(14);
-            GetClientRect(screen,&child);
-            if(pane!=Pane::device || child.right!=px(canvasWidth()) || selectCaptureMode(2))throw E_FAIL;
+            GetClientRect(screen, &child);
+            if (pane != Pane::device || child.right != px(canvasWidth()) || selectCaptureMode(2))
+                throw E_FAIL;
             SendMessage(win, WM_KEYDOWN, VK_ESCAPE, 0);
-            if(pane!=Pane::none || !active) throw E_FAIL;
+            if (pane != Pane::none || !active)
+                throw E_FAIL;
             log << "Live preview resize, format lock and Escape OK" << endl;
             GetWindowRect(win, &before);
             SendMessage(win, WM_KEYDOWN, VK_F11, 0);
@@ -1356,6 +1346,7 @@ void selfTest()
             if (!fullscreen || !EqualRect(&child, &client))
                 throw E_FAIL;
             renderer->draw(screen, m, b);
+            testFullscreenUi(log);
             for (int n = 1; n <= qualityCount; ++n)
             {
                 SendMessage(win, WM_KEYDOWN, 'Q', 0);
@@ -1376,7 +1367,7 @@ void selfTest()
                         << dec << endl;
                 }
             }
-            log << "Nine quality modes, hotkeys and fullscreen presentation OK" << endl;
+            log << "Ten quality modes, hotkeys and fullscreen presentation OK" << endl;
             SendMessage(win, WM_KEYDOWN, VK_ESCAPE, 0);
             GetWindowRect(win, &after);
             if (fullscreen || !active || !EqualRect(&before, &after))
@@ -1468,10 +1459,12 @@ int WINAPI wWinMain(HINSTANCE h, HINSTANCE, LPWSTR args, int show)
     testing = Str(args) == L"--self-test";
     try
     {
-        SetProcessDPIAware();
+        if (!SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2))
+            SetProcessDPIAware();
         RECT area{};
         SystemParametersInfo(SPI_GETWORKAREA, 0, &area, 0);
-        dpiScale = min({GetDpiForSystem() / 96.f, (area.right-area.left-32)/850.f, (area.bottom-area.top-110)/605.f});
+        dpiScale = min(
+            {GetDpiForSystem() / 96.f, (area.right - area.left - 32) / 850.f, (area.bottom - area.top - 110) / 605.f});
         Apartment apt;
         check(MFStartup(MF_VERSION));
         auto font = [](int sz, int weight) {
@@ -1480,6 +1473,7 @@ int WINAPI wWinMain(HINSTANCE h, HINSTANCE, LPWSTR args, int show)
         };
         loadVolume();
         dockui::load();
+        loadInterface();
         if (!testing && !prefs.empty())
             xbox::swapAB = GetPrivateProfileInt(L"Xbox", L"SwapAB", 0, prefs.c_str()) != 0;
         if (!testing && !prefs.empty())
@@ -1493,9 +1487,9 @@ int WINAPI wWinMain(HINSTANCE h, HINSTANCE, LPWSTR args, int show)
         wc.hIcon = LoadIcon(h, MAKEINTRESOURCE(102));
         RegisterClass(&wc);
         int w = min(px(1200), int(area.right - area.left)), hh = min(px(740), int(area.bottom - area.top));
-        win = CreateWindow(wc.lpszClassName, L"VitaLink 0.9.0-alpha.1   ·   PS Vita USB",
-                           WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, area.left + (area.right - area.left - w) / 2,
-                           area.top + (area.bottom - area.top - hh) / 2, w, hh, nullptr, nullptr, h, nullptr);
+        win = CreateWindow(wc.lpszClassName, L"VitaLink 0.9.0   ·   PS Vita USB", WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
+                           area.left + (area.right - area.left - w) / 2, area.top + (area.bottom - area.top - hh) / 2,
+                           w, hh, nullptr, nullptr, h, nullptr);
         if (!win)
             throw E_FAIL;
         BOOL dark = TRUE;
@@ -1508,10 +1502,11 @@ int WINAPI wWinMain(HINSTANCE h, HINSTANCE, LPWSTR args, int show)
         videoClass.style = CS_DBLCLKS;
         videoClass.hCursor = LoadCursor(nullptr, IDC_ARROW);
         RegisterClass(&videoClass);
-        screen = CreateWindow(videoClass.lpszClassName, nullptr, WS_CHILD, r.left, r.top, r.right - r.left,
-                              r.bottom - r.top, win, nullptr, h, nullptr);
+        screen = CreateWindow(videoClass.lpszClassName, nullptr, WS_CHILD | WS_CLIPSIBLINGS, r.left, r.top,
+                              r.right - r.left, r.bottom - r.top, win, nullptr, h, nullptr);
         if (!screen)
             throw E_FAIL;
+        initChrome(h);
         stream.notify = win;
         refresh();
         if (testing)
@@ -1519,7 +1514,8 @@ int WINAPI wWinMain(HINSTANCE h, HINSTANCE, LPWSTR args, int show)
             selfTest();
             connectDevice(true);
             tick();
-            if (!visible) throw E_FAIL;
+            if (!visible)
+                throw E_FAIL;
             media::recorder.begin(L"stop-test-close.mp4", modes[mode], false);
             for (int i = 0; i < 15; ++i)
             {
@@ -1544,7 +1540,7 @@ int WINAPI wWinMain(HINSTANCE h, HINSTANCE, LPWSTR args, int show)
             }
         }
         DeleteObject(normal);
-        shellui::canvas={};
+        shellui::canvas = {};
         MFShutdown();
         return 0;
     }

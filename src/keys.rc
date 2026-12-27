@@ -1,24 +1,9 @@
 #pragma code_page(65001)
 #include <windows.h>
 102 ICON "src/vitalink.ico"
-101 DIALOGEX 0,0,310,287
-STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "VitaLink   ·   GAL 键盘映射"
-FONT 9,"Microsoft YaHei UI"
-BEGIN
- LTEXT "PS Vita 按键                         键盘", -1,10,8,287,13
- LISTBOX 1001,10,23,290,173,LBS_NOTIFY | LBS_NOINTEGRALHEIGHT | LBS_USETABSTOPS | WS_VSCROLL | WS_TABSTOP
- PUSHBUTTON "更改按键",1002,10,201,68,19
- PUSHBUTTON "互换 ○ / ×",1003,83,201,70,19
- PUSHBUTTON "恢复默认",1004,228,201,72,19
- LTEXT "双击列表改键。选用已有键位时会交换两个绑定。",1005,10,226,290,26
- DEFPUSHBUTTON "保存",IDOK,153,258,70,20
- PUSHBUTTON "取消",IDCANCEL,228,258,72,20
-END
-
 1 VERSIONINFO
- FILEVERSION 0,9,0,1
- PRODUCTVERSION 0,9,0,1
+ FILEVERSION 0,9,0,0
+ PRODUCTVERSION 0,9,0,0
  FILEFLAGSMASK 0x3fL
  FILEFLAGS 0
  FILEOS VOS_NT_WINDOWS32
@@ -29,10 +14,10 @@ BEGIN
   BLOCK "040904B0"
   BEGIN
    VALUE "FileDescription", "VitaLink - PS Vita USB streaming client"
-   VALUE "FileVersion", "0.9.0-alpha.1"
+   VALUE "FileVersion", "0.9.0"
    VALUE "OriginalFilename", "VitaLink.exe"
    VALUE "ProductName", "VitaLink"
-   VALUE "ProductVersion", "0.9.0-alpha.1"
+   VALUE "ProductVersion", "0.9.0"
   END
  END
  BLOCK "VarFileInfo"

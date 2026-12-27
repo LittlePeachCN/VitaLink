@@ -166,16 +166,24 @@ inline void keyboardTests(ofstream &log)
             throw E_FAIL;
     }
     log << "Keyboard tap queue, neutral, 16-bit packets and invalid mask rejection OK" << endl;
-    auto dlg = CreateDialogW(GetModuleHandle(nullptr), MAKEINTRESOURCEW(101), win, gal::settings);
-    if (!dlg || SendDlgItemMessage(dlg, 1001, LB_GETCOUNT, 0, 0) != 15)
+    auto beforeLayout = gal::keyboard.layout;
+    galSettings();
+    click(50);
+    SendMessage(win, WM_KEYDOWN, 'B', 0);
+    if (gal::draft.codes[0] != 'B')
         throw E_FAIL;
-    SendMessage(dlg, WM_COMMAND, 1002, 0);
-    SendDlgItemMessage(dlg, 1001, WM_KEYDOWN, 'B', 0);
-    bool edited = gal::draft.codes[0] == 'B';
-    DestroyWindow(dlg);
-    if (!edited)
+    click(65);
+    if (gal::keyboard.layout.codes != beforeLayout.codes)
         throw E_FAIL;
-    log << "Keyboard editor resource and key capture OK" << endl;
+    galSettings();
+    click(50);
+    SendMessage(win, WM_KEYDOWN, 'B', 0);
+    click(66);
+    if (gal::keyboard.layout.codes[0] != 'B')
+        throw E_FAIL;
+    gal::keyboard.layout = beforeLayout;
+    click(18);
+    log << "Keyboard panel and key capture OK" << endl;
 }
 inline void padTests(ofstream &log)
 {
