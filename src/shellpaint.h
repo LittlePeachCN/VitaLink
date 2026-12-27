@@ -237,6 +237,8 @@ struct Canvas
         nav(9, L"\uE91B", L"画质", pane == Pane::quality);
         nav(11, L"\uE7FC", galWait ? L"连接中" : L"控制", pane == Pane::controls || pane == Pane::keyboard);
         nav(12, L"\uE7E8", ctl.read().panel & VL_DARK ? L"已熄屏" : L"掌机", pane == Pane::dock);
+        if (active)
+            key(108, reconnect::session.waiting() ? L"取消重连" : demo ? L"退出测试" : L"断开连接");
         key(7, stream.synced ? L"音画同步  ›" : L"低延迟  ›", pane == Pane::audio, true, black);
         auto gear = button(42);
         if (hover == 42 || pane == Pane::settings)

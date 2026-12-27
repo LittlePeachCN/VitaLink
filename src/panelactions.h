@@ -3,6 +3,7 @@ void loadInterface()
 {
     if (prefs.empty())
         return;
+    xbox::squareRange = GetPrivateProfileInt(L"UI", L"SquareRange", 1, prefs.c_str()) != 0;
     showRecord = GetPrivateProfileInt(L"UI", L"RecordBadge", 1, prefs.c_str()) != 0;
     animatePanels = GetPrivateProfileInt(L"UI", L"Motion", 1, prefs.c_str()) != 0;
     showStats = GetPrivateProfileInt(L"UI", L"Statistics", 1, prefs.c_str()) != 0;
@@ -40,7 +41,9 @@ bool editorKey(UINT key, bool repeat)
         if (key == VK_ESCAPE || gal::draft.assign(gal::capture, key))
             gal::capture = -1;
         else
-            media::tell(L"按键保留或不支持，Esc 取消");
+            media::tell(key == VK_F8        ? L"F8 用于开关键盘控制"
+                        : key == VK_CONTROL ? L"Ctrl 用于组合快捷键"
+                                            : L"不支持此键，请换键或按 Esc 取消");
     }
     else if (key == VK_ESCAPE || key == VK_F9)
         showPane(Pane::controls);
@@ -188,6 +191,10 @@ void panelAction(int i)
     case 105:
         if (sourcePage > 0)
             --sourcePage;
+        break;
+    case 107:
+        releaseDevices();
+        option(xbox::squareRange, L"SquareRange");
         break;
     case 106:
         if ((sourcePage + 1) * 10 <= int(sources().size()))

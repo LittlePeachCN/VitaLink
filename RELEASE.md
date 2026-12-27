@@ -1,3 +1,11 @@
+# VitaLink v0.9.1 · 输入与连接 / Input and connection
+
+- 左右摇杆默认开启斜向满幅，保留中心死区。「控制」面板显示换算后的两组轴值，可切回圆形输出。
+- 扩展 GAL 改键范围，已绑定单键优先。Esc 只返回或退出全屏，顶栏可直接断开连接或取消重连。
+- 仅更新 VitaLink.exe。已通过本地模拟输入及界面自检，PSV 与 Xbox 实机仍待验证。
+
+Both sticks now reach full diagonal range by default. The control panel displays mapped axes and offers the previous circular range. More keys can be bound. Esc backs out without disconnecting. Use the top bar to disconnect or cancel reconnection. Replace only VitaLink.exe. Local simulated input and UI tests passed. Physical controller and Vita verification is pending.
+
 # VitaLink v0.9.0 · 更新记录 / Release notes
 
 - 全部侧栏采用黑白界面。控制面板提供手柄按键预览、GAL 键盘改键、触屏开关。掌机面板集中管理 PS 键、亮屏、熄屏和防休眠。

@@ -13,13 +13,25 @@ struct State
         return !ps && !buttons && axes == VL_CENTER;
     }
 };
+inline bool squareRange = true;
 inline uint16_t stick(SHORT x, SHORT y, int dead)
 {
     double length = hypot(double(x), double(y));
     if (length <= dead)
         return 0x8080;
-    double scale = min(1., (length - dead) / (32767. - dead)) / length;
-    auto axis = [scale](double v) { return int(lround(128. + v * scale * (v < 0 ? 128. : 127.))); };
+    // Keep the radial dead zone. Map the outer ring to the Vita's square axis range.
+    double radius = min(1., (length - dead) / (32767. - dead));
+    double scale = radius / length;
+    if (squareRange)
+    {
+        double major = max(abs(double(x)), abs(double(y)));
+        // Allow a small angular and travel tolerance near the rim only.
+        scale = radius * (1. + .06 * clamp((radius - .8) * 5., 0., 1.)) / major;
+    }
+    auto axis = [scale](double v) {
+        double value = clamp(v * scale, -1., 1.);
+        return int(lround(128. + value * (value < 0 ? 128. : 127.)));
+    };
     return uint16_t(axis(x) | (axis(-double(y)) << 8));
 }
 inline State map(const XINPUT_GAMEPAD &p, bool swapAB)

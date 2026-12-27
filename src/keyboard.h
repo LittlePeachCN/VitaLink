@@ -25,12 +25,10 @@ struct Layout
     }
     static bool allowed(UINT k)
     {
-        if (k == 'M' || k == 'Q' || k == 'V' || k == 'C' || k == '0')
-            return false;
-        return (k >= 'A' && k <= 'Z') || (k >= '1' && k <= '9') || (k >= VK_NUMPAD0 && k <= VK_NUMPAD9) ||
+        return (k >= 'A' && k <= 'Z') || (k >= '0' && k <= '9') || (k >= VK_NUMPAD0 && k <= VK_DIVIDE) ||
                (k >= VK_PRIOR && k <= VK_DOWN) || k == VK_SPACE || k == VK_BACK || k == VK_TAB || k == VK_RETURN ||
-               k == VK_INSERT || k == VK_DELETE || k == VK_F1 || k == VK_F2 || k == VK_F4 || k == VK_F6 || k == VK_F7 ||
-               k == VK_F12;
+               k == VK_INSERT || k == VK_DELETE || k == VK_SHIFT || (k >= VK_F1 && k <= VK_F12 && k != VK_F8) ||
+               (k >= VK_OEM_1 && k <= VK_OEM_3) || (k >= VK_OEM_4 && k <= VK_OEM_8) || k == VK_OEM_102;
     }
     bool assign(size_t i, UINT key)
     {
@@ -114,6 +112,8 @@ void release()
 }
 Str name(UINT key)
 {
+    if (key == VK_DIVIDE)
+        return L"Num /";
     if (key == VK_PRIOR)
         return L"Page Up";
     if (key == VK_NEXT)

@@ -49,9 +49,12 @@ void details(int x)
     auto state = [&]() { return !link.enabled() ? Str(L"连接输入通道") : info.brief + L"   ·   诊断  ›"; };
     switch (pane)
     {
-    case Pane::controls:
+    case Pane::controls: {
+        auto axes = xbox::map(xbox::previewPad, xbox::swapAB).axes;
+        auto pairLabel = [](unsigned value) { return to_wstring(value & 255) + L"," + to_wstring((value >> 8) & 255); };
         toggleRow(43,
-                  xbox::slot >= 0  ? L"Xbox · 手柄 " + to_wstring(xbox::slot + 1)
+                  xbox::slot >= 0 && link.gamepad() && GetForegroundWindow() == win
+                      ? L"Xbox   左 " + pairLabel(axes) + L"   右 " + pairLabel(axes >> 16)
                   : link.gamepad() ? Str(L"Xbox · 等待手柄")
                                    : Str(L"Xbox 360 / One    Ctrl+G"),
                   link.gamepad());
@@ -61,9 +64,10 @@ void details(int x)
         key(46, L"键盘映射   F9");
         key(47, L"互换 ○ / ×", gal::keyboard.layout.swapOX);
         toggleRow(48, L"鼠标前触屏    Ctrl+T", link.pointer());
-        row(444, galWait ? L"正在连接掌机输入通道…" : L"同时按下左右摇杆模拟 PS 键");
+        toggleRow(107, L"摇杆斜向满幅", xbox::squareRange);
         key(49, state());
         break;
+    }
     case Pane::keyboard:
         row(109, gal::capture < 0 ? L"点击键位修改，重复键自动互换" : L"按下新键，Esc 取消本次修改");
         for (int i = 0; i < 15; i++)
@@ -80,7 +84,7 @@ void details(int x)
                 gal::capture == i);
         }
         key(67, L"恢复默认");
-        row(448, L"保存后生效，离开面板放弃修改");
+        row(448, gal::capture < 0 ? L"开启控制后映射优先，保存后生效" : L"保留 Esc、F8、Ctrl、Alt 和 Win");
         key(65, L"取消");
         key(66, L"保存", true);
         break;
@@ -168,7 +172,7 @@ void details(int x)
     }
     case Pane::about:
         mark(float(x + 103), 154, 1.1f);
-        text(box(x, 220, 276, 42), L"VitaLink  0.9.0", white, 2);
+        text(box(x, 220, 276, 42), L"VitaLink  0.9.1", white, 2);
         row(286, L"基于 VitaStream 开发");
         row(319, L"感谢 devnoname120 及所有贡献者");
         row(352, L"Anime4K · bloc97     UVC · xerpi");

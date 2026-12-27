@@ -24,6 +24,15 @@ bool shellAction(int i)
         invalidate();
         return true;
     }
+    if (i == 108)
+    {
+        if (active)
+        {
+            stopSession();
+            showPane(Pane::none);
+        }
+        return true;
+    }
     if (i == 3 || i == 26 || i == 6)
     {
         if (active)

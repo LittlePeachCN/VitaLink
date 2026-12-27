@@ -2,21 +2,21 @@
 
 **PS Vita USB 投屏与控制客户端 · USB streaming and remote control for PS Vita on Windows x64**
 
-[下载正式版 / Download v0.9.0](https://github.com/LittlePeachCN/VitaLink/releases/download/v0.9.0/VitaLink-v0.9.0-win-x64-PSV.zip) · [中文使用指南](GUIDE.zh-CN.md) · [Release notes](RELEASE.md) · [GPL-3.0](LICENSE)
+[下载已发布版本 / Releases](https://github.com/LittlePeachCN/VitaLink/releases) · [中文使用指南](GUIDE.zh-CN.md) · [Release notes](RELEASE.md) · [GPL-3.0](LICENSE)
 
 VitaLink 基于 [VitaStream](https://github.com/devnoname120/vitastream) 开发。游戏在掌机上运行，一根 USB 数据线将画面与立体声传至电脑。可用 Xbox 手柄、键盘或鼠标操作掌机，串流期间可以关闭本机屏幕并防止自动休眠。
 
 VitaLink is built on [VitaStream](https://github.com/devnoname120/vitastream). Play games running on your Vita through your PC monitor and speakers. Use an Xbox controller, keyboard or mouse, and switch the Vita display off during play. The Windows interface is in Simplified Chinese.
 
-## v0.9.0 · 黑白界面 / Monochrome UI
+## v0.9.1 · 黑白界面 / Monochrome UI
 
 顶部控制与掌机面板提供手柄状态、键盘改键、触屏和屏幕管理。齿轮内可调界面、查看快捷键及诊断。全屏时移动鼠标至底边即可呼出控制栏。
 
 Use 控制 for the live Xbox diagram, keyboard bindings and touch input. 掌机 handles the Vita display and PS key. The gear opens preferences, diagnostics and shortcuts. Move the pointer to the bottom edge in fullscreen to show the controls.
 
-使用首页「采集规格」或「设备」设置分辨率和帧率。点「画质」调节增强效果。Esc 收起侧栏。升级时保留原有掌机插件和配置。
+使用首页「采集规格」或「设备」设置分辨率和帧率。点「画质」调节增强效果。Esc 收起侧栏或退出全屏，顶栏可直接断开连接。「控制」可切换摇杆斜向满幅，开启键盘控制时自定义单键优先。升级时保留原有掌机插件和配置。
 
-Choose the capture format under 设备 and scaling options under 画质. Press Esc to collapse the panel. Existing Vita plugins and preferences are retained.
+Choose the capture format under 设备 and scaling options under 画质. Esc closes panels or exits fullscreen. Disconnect from the top bar. Under 控制, toggle full-range diagonals and edit key bindings. Mapped keys take priority while keyboard control is enabled. Existing Vita plugins and preferences are retained.
 
 ## v0.8.1 · 采集规格 / Capture format
 
@@ -81,7 +81,7 @@ By default, the panel turns off during remote control. Change this under **掌�
 
 - Windows client — Visual Studio 2022 Desktop development with C++ and Windows SDK. Run `build.cmd` from the repository root. The HLSL conversion output is checked in. To regenerate it, run `node tools/convert.cjs`.
 - Vita plugin — set `VITASDK` to a Windows VitaSDK root with taiHEN headers and stub libraries. Run `plugin\build.cmd` from the root.
-- Output — `build\v0.9.0\`. Run `VitaLink.exe --self-test` in an empty writable directory to generate logs, PNGs and MP4 test clips. Simulated USB tests do not replace console testing.
+- Output — `build\v0.9.1\`. Run `VitaLink.exe --self-test` in an empty writable directory to generate logs, PNGs and MP4 test clips. Simulated USB tests do not replace console testing.
 
 ## 致谢 / Acknowledgements
 

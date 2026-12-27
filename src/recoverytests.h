@@ -96,6 +96,9 @@ void recoveryTests(ofstream &log)
     tick();
     Scan stale{generation, true, {camera}, {mic}};
     SendMessage(win, WM_KEYDOWN, VK_ESCAPE, 0);
+    if (!active || !session.waiting() || generation != stale.generation)
+        throw E_FAIL;
+    click(108);
     if (active || session.waiting() || generation == stale.generation)
         throw E_FAIL;
     connectDevice(true);

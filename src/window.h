@@ -695,8 +695,8 @@ LRESULT CALLBACK proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         return 0;
     }
     case WM_CTLCOLORSTATIC:
-        SetTextColor(reinterpret_cast<HDC>(wp),RGB(245,245,245));
-        SetBkColor(reinterpret_cast<HDC>(wp),RGB(0,0,0));
+        SetTextColor(reinterpret_cast<HDC>(wp), RGB(245, 245, 245));
+        SetBkColor(reinterpret_cast<HDC>(wp), RGB(0, 0, 0));
         return reinterpret_cast<LRESULT>(GetStockObject(BLACK_BRUSH));
     case WM_GETMINMAXINFO:
         ((MINMAXINFO *)lp)->ptMinTrackSize = {px(860), px(640)};
@@ -800,6 +800,8 @@ LRESULT CALLBACK proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         }
         break;
     case WM_SYSKEYDOWN:
+        if (wp == VK_F10 && !(lp & (1 << 29)))
+            return SendMessage(hwnd, WM_KEYDOWN, wp, lp);
         releaseDevices();
         if (wp == VK_RETURN && (lp & (1 << 29)))
         {
@@ -809,6 +811,8 @@ LRESULT CALLBACK proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         }
         break;
     case WM_KEYDOWN:
+        if (wp == VK_ESCAPE && (lp & (1 << 30)))
+            return 0;
         if (editorKey(UINT(wp), (lp & (1 << 30)) != 0))
             return 0;
         if (wp == VK_ESCAPE && pane != Pane::none)
@@ -840,18 +844,6 @@ LRESULT CALLBACK proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
                 galToggle(wp == 'G' ? 1 : 2);
             return 0;
         }
-        if (wp == VK_F8 || wp == VK_F9 || wp == VK_F3)
-        {
-            if (lp & (1 << 30))
-                return 0;
-            if (wp == VK_F8)
-                galToggle();
-            if (wp == VK_F9)
-                galSettings();
-            if (wp == VK_F3)
-                swapKeys();
-            return 0;
-        }
         if (inputlink::link.keyboard())
         {
             if (wp == VK_CONTROL)
@@ -867,6 +859,18 @@ LRESULT CALLBACK proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
             }
             if (!ctrl && (wp == VK_RETURN || (wp >= VK_LEFT && wp <= VK_DOWN)))
                 return 0;
+        }
+        if (wp == VK_F8 || wp == VK_F9 || wp == VK_F3)
+        {
+            if (lp & (1 << 30))
+                return 0;
+            if (wp == VK_F8)
+                galToggle();
+            if (wp == VK_F9)
+                galSettings();
+            if (wp == VK_F3)
+                swapKeys();
+            return 0;
         }
         if (wp == 'V')
         {
@@ -903,8 +907,6 @@ LRESULT CALLBACK proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
                 toggleFullscreen();
             return 0;
         }
-        if (wp == VK_ESCAPE && (lp & (1 << 30)))
-            return 0;
         if (wp == VK_LEFT || wp == VK_RIGHT || wp == '0')
         {
             stream.offset = wp == '0' ? 0 : clamp(stream.offset.load() + (wp == VK_RIGHT ? 10 : -10), -150, 150);
@@ -923,8 +925,6 @@ LRESULT CALLBACK proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
             click(5);
             return 0;
         }
-        if (wp == VK_ESCAPE && active)
-            stopSession();
         if (wp == VK_F5 && !active)
             refresh();
         if (wp == VK_RETURN && !(lp & (1 << 30)))
@@ -1200,6 +1200,12 @@ void selfTest()
     click(84);
     showRecord = animatePanels = showStats = true;
     loadInterface();
+    click(107);
+    xbox::squareRange = true;
+    loadInterface();
+    if (xbox::squareRange)
+        throw E_FAIL;
+    click(107);
     if (showRecord || animatePanels || showStats)
         throw E_FAIL;
     click(82);
@@ -1259,6 +1265,19 @@ void selfTest()
                 enhancement = 5;
                 width = dims.first;
                 height = dims.second;
+                active = true;
+                auto disconnect = button(108);
+                if (hit(MAKELPARAM((disconnect.left + disconnect.right) / 2,
+                                   (disconnect.top + disconnect.bottom) / 2)) != 108)
+                    throw E_FAIL;
+                for (int j = 0; j < 108; ++j)
+                {
+                    auto other = button(j);
+                    RECT overlap{};
+                    if (IntersectRect(&overlap, &disconnect, &other))
+                        throw E_FAIL;
+                }
+                active = false;
                 auto track = slider();
                 for (int v : {0, 50, 100})
                 {
@@ -1369,6 +1388,8 @@ void selfTest()
             }
             log << "Ten quality modes, hotkeys and fullscreen presentation OK" << endl;
             SendMessage(win, WM_KEYDOWN, VK_ESCAPE, 0);
+            SendMessage(win, WM_KEYDOWN, VK_ESCAPE, 0);
+            SendMessage(win, WM_KEYDOWN, VK_ESCAPE, 1 << 30);
             GetWindowRect(win, &after);
             if (fullscreen || !active || !EqualRect(&before, &after))
                 throw E_FAIL;
@@ -1439,8 +1460,14 @@ void selfTest()
         }
         log << m.w << "x" << m.h << " " << m.fps << " MF buffer + D3D11 " << (renderer->warp ? "WARP" : "hardware")
             << " OK" << endl;
-        stopSession();
+        auto r = button(108);
+        auto target = MAKELPARAM((r.left + r.right) / 2, (r.top + r.bottom) / 2);
+        SendMessage(win, WM_LBUTTONDOWN, MK_LBUTTON, target);
+        SendMessage(win, WM_LBUTTONUP, 0, target);
+        if (active)
+            throw E_FAIL;
     }
+    log << "Repeated Escape keeps session, toolbar click ends session OK" << endl;
     ComPtr<IMMDevice> output;
     check(enumerator()->GetDefaultAudioEndpoint(eRender, eConsole, &output));
     auto audio = audioClient(output.Get());
@@ -1487,7 +1514,7 @@ int WINAPI wWinMain(HINSTANCE h, HINSTANCE, LPWSTR args, int show)
         wc.hIcon = LoadIcon(h, MAKEINTRESOURCE(102));
         RegisterClass(&wc);
         int w = min(px(1200), int(area.right - area.left)), hh = min(px(740), int(area.bottom - area.top));
-        win = CreateWindow(wc.lpszClassName, L"VitaLink 0.9.0   ·   PS Vita USB", WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
+        win = CreateWindow(wc.lpszClassName, L"VitaLink 0.9.1   ·   PS Vita USB", WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
                            area.left + (area.right - area.left - w) / 2, area.top + (area.bottom - area.top - hh) / 2,
                            w, hh, nullptr, nullptr, h, nullptr);
         if (!win)

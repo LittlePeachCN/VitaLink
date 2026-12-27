@@ -129,6 +129,16 @@ inline void keyboardTests(ofstream &log)
     wchar_t dir[MAX_PATH]{}, file[MAX_PATH]{};
     if (!GetTempPathW(MAX_PATH, dir) || !GetTempFileNameW(dir, L"VLK", 0, file))
         throw E_FAIL;
+    constexpr UINT remappable[] = {'M', 'C', 'V', 'Q', '0', VK_SHIFT, VK_DIVIDE, VK_OEM_PLUS, VK_F3, VK_F9, VK_F11};
+    for (UINT key : remappable)
+    {
+        if (!k.layout.assign(0, key) || !k.event(key, true, false) || k.state() != 0x10 ||
+            !k.event(key, false, false) || k.state())
+            throw E_FAIL;
+    }
+    for (int key : {VK_CONTROL, VK_ESCAPE, VK_MENU, VK_LWIN, VK_F8})
+        if (k.layout.assign(0, key))
+            throw E_FAIL;
     k.layout.save(file);
     gal::Layout restored;
     restored.load(file);
@@ -244,7 +254,19 @@ inline void padTests(ofstream &log)
     p.sThumbRY = -32768;
     if (xbox::map(p, false).axes != 0xff8080ffu)
         throw E_FAIL;
-    if (xbox::stick(32767, 32767, 7849) != 0x25da)
+    xbox::squareRange = false;
+    if (xbox::stick(32767, 32767, 7849) != 0x25da || xbox::stick(23170, -23170, 7849) != 0xdada)
+        throw E_FAIL;
+    xbox::squareRange = true;
+    if (xbox::stick(32767, 32767, 7849) != 0x00ff || xbox::stick(-32768, -32768, 7849) != 0xff00 ||
+        xbox::stick(-23170, 23170, 7849) != 0 || xbox::stick(23170, -23170, 7849) != 0xffff ||
+        xbox::stick(5000, -5000, 7849) != 0x8080)
+        throw E_FAIL;
+    p.sThumbLX = p.sThumbRX = 23000;
+    p.sThumbLY = p.sThumbRY = -22700;
+    auto axes = xbox::map(p, false).axes;
+    auto packet = vl_ext(1, 2, 0, axes, 0);
+    if (axes != 0xffffffffu || vl_read(packet.raw + 14) != axes)
         throw E_FAIL;
     int found = 0;
     for (DWORD i = 0; i < XUSER_MAX_COUNT; i++)
