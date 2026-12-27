@@ -1,8 +1,8 @@
 # VitaLink v0.9.3 · 摇杆回读与直写 / Analog diagnostics and direct input
 
-满推正方向时过滤轻微偏轴。新版输入插件支持查看掌机系统摇杆采样，并可在「控制」开启实验性「摇杆直写」。先备份旧插件，替换同名文件后完全重启。保留原配置。电脑端自检与模拟采样测试通过，尚未实机验证。
+满推正方向时过滤轻微偏轴。新版输入插件支持查看掌机系统摇杆采样，并可在「控制」开启实验性「摇杆直写」。先备份旧插件，替换同名文件后完全重启。保留原配置。电脑端自检与模拟采样测试通过。用户反馈本版摇杆测试无误，未记录具体游戏或直写开关状态。
 
-Full cardinal pushes filter slight cross-axis drift. The new plugin adds system stick readback and optional direct input for application reads. Back up the old plugin, replace it in place and reboot. Keep your configuration. Host tests passed. Hardware validation is pending.
+Full cardinal pushes filter slight cross-axis drift. The new plugin adds system stick readback and optional direct input for application reads. Back up the old plugin, replace it in place and reboot. Keep your configuration. Host tests passed. The user reported that the v0.9.3 stick test passed; the game and direct-input setting were not recorded.
 
 # VitaLink v0.9.2 · 斜向奔跑与自定义快捷键 / Stick diagonals and custom shortcuts
 

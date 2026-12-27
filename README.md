@@ -2,7 +2,7 @@
 
 **PS Vita USB 投屏与控制客户端 · USB streaming and remote control for PS Vita on Windows x64**
 
-[下载已发布版本 / Releases](https://github.com/LittlePeachCN/VitaLink/releases) · [中文使用指南](GUIDE.zh-CN.md) · [Release notes](RELEASE.md) · [GPL-3.0](LICENSE)
+[下载最新版本 / Download v0.9.3](https://github.com/LittlePeachCN/VitaLink/releases/download/v0.9.3/VitaLink-v0.9.3-win-x64-PSV.zip) · [中文使用指南](GUIDE.zh-CN.md) · [Release notes](RELEASE.md) · [GPL-3.0](LICENSE)
 
 VitaLink 基于 [VitaStream](https://github.com/devnoname120/vitastream) 开发。游戏在掌机上运行，一根 USB 数据线将画面与立体声传至电脑。可用 Xbox 手柄、键盘或鼠标操作掌机，串流期间可以关闭本机屏幕并防止自动休眠。
 
@@ -18,9 +18,9 @@ Back up and replace VitaLinkInput.skprx and reboot the Vita for system axis read
 
 Use 控制 for the live Xbox diagram, keyboard bindings and touch input. 掌机 handles the Vita display and PS key. The gear opens preferences, diagnostics and shortcuts. Move the pointer to the bottom edge in fullscreen to show the controls.
 
-使用首页「采集规格」或「设备」设置分辨率和帧率。点「画质」调节增强效果。Esc 收起侧栏或退出全屏，顶栏可直接断开连接。「控制」可切换摇杆斜向满幅，开启键盘控制时自定义单键优先。升级时保留原有掌机插件和配置。
+使用首页「采集规格」或「设备」设置分辨率和帧率。点「画质」调节增强效果。Esc 收起侧栏或退出全屏，顶栏可直接断开连接。「控制」可切换摇杆斜向满幅，开启键盘控制时自定义单键优先。升级时保留原有掌机配置，使用回读及直写需升级输入插件。
 
-Choose the capture format under 设备 and scaling options under 画质. Esc closes panels or exits fullscreen. Disconnect from the top bar. Under 控制, toggle full-range diagonals and edit key bindings. Mapped keys take priority while keyboard control is enabled. Existing Vita plugins and preferences are retained.
+Choose the capture format under 设备 and scaling options under 画质. Esc closes panels or exits fullscreen. Disconnect from the top bar. Under 控制, toggle full-range diagonals and edit key bindings. Mapped keys take priority while keyboard control is enabled. Existing preferences are retained. Update the input plugin for readback and direct stick input.
 
 ## v0.8.1 · 采集规格 / Capture format
 
@@ -57,7 +57,7 @@ ur0:tai/VitaLinkInput.skprx
 4. 运行 `VitaLink.exe`，按 F5，选中 VitaStream 视频和音频设备，再点「连接设备」。<br>
    Launch the client, press F5, select the VitaStream video and audio inputs and click **连接设备**. Try 960×544 at 30 FPS first, then 896×504 at 60 FPS if available.
 
-**升级 / Upgrade** — v0.5.0 及 beta.2 用户可仅更新 PC 端。更早的用户请备份后覆盖输入插件并重启。Users on v0.5.0 or beta.2 can keep their input plugin. For earlier versions, back up and replace the input plugin and reboot. To roll back, restore the previous plugin and configuration and reboot.
+**升级 / Upgrade** — 推荐替换 VitaLink.exe 并备份、替换 VitaLinkInput.skprx 后完全重启，以使用本版全部功能。保留原 VitaStream 插件和配置。旧版输入插件仍可使用原有控制功能。Update VitaLink.exe and back up, replace and reboot with VitaLinkInput.skprx for all v0.9.3 features. Keep VitaStream and the existing configuration. The previous input plugin supports legacy controls. To roll back, restore the previous plugin and configuration and reboot.
 
 ## Controls
 
